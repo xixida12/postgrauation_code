@@ -1,0 +1,6 @@
+{
+    "files.associations": {
+        "*.dtsi": "c",
+        "sockios.h": "c"
+    }
+}

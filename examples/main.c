@@ -27,10 +27,10 @@
 #include "func_control.h"
 
 
-#define CYCLE_INTERVAL_NS 50000 // 100us
+#define CYCLE_INTERVAL_NS 100000 // 100us
 static atomic_bool first_trigger = ATOMIC_VAR_INIT(true);
 
-#define D_TENDLENGTH 30000
+#define D_TENDLENGTH 40000
 #define CNT_LENGTH 1000
 #define MAXLENGTH 32768
 #define PACKET_SIZE 64       // 总数据包长度
@@ -184,11 +184,11 @@ void* dma_trans(void* arg) {
     pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
     mlockall(MCL_CURRENT | MCL_FUTURE);
     // 等待首次中断触发
-    sem_wait(&dma_sem);
+    //sem_wait(&dma_sem);
     // 初始化定时基准
     clock_gettime(CLOCK_MONOTONIC, &next_time);
     next_time.tv_nsec += CYCLE_INTERVAL_NS;
-
+    read(fd_plint, &flag1, sizeof(flag1));
     while (1) {
         // 计算下次触发时间
         next_time.tv_nsec += CYCLE_INTERVAL_NS;
@@ -212,12 +212,9 @@ void* dma_trans(void* arg) {
 // 中断处理线程
 void* irq_thread(void* arg) {
     int flag1;
-    struct sched_param param = {.sched_priority = 50};
+    struct sched_param param = {.sched_priority = sched_get_priority_max(SCHED_FIFO)};
     pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
-    if ((fd_plint = open("/dev/plint", O_RDONLY)) < 0) {
-        perror("open /dev/plint");
-        pthread_exit(NULL);
-    }
+
     /*while (1) {
         if (read(fd_plint, &flag1, sizeof(flag1)) < 0) {
             perror("read");
@@ -225,7 +222,7 @@ void* irq_thread(void* arg) {
         }
         sem_post(&dma_sem); // 触发DMA传输
     }*/
-    while (1) {
+    while (0) {
         read(fd_plint, &flag1, sizeof(flag1));
         
         if (atomic_exchange(&first_trigger, false)) {
@@ -258,6 +255,11 @@ int main() {
     init_ring_buffer(&rb,axidma_dev);
     soft_rst();
     set_length_cnt(D_TENDLENGTH,CNT_LENGTH);
+
+    if ((fd_plint = open("/dev/plint", O_RDONLY)) < 0) {
+        perror("open /dev/plint");
+        pthread_exit(NULL);
+    }
 
     sleep(5); // 等待初始化完成
     pthread_t consumer_thread, message_thread, dma_trans_thread,d_irq_thread;

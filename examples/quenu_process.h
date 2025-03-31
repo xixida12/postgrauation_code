@@ -8,8 +8,8 @@
 #include "libaxidma.h"
 // 定义常量
 #define NUM_BUFFERS 100          // 缓冲区数量
-#define BUFFER_SIZE (30000*4) // 每个缓冲区大小：240 KB
-#define D_TENDLENGTH 30000      // DMA 传输长度
+#define BUFFER_SIZE (40000*4) // 每个缓冲区大小：240 KB
+#define D_TENDLENGTH 40000      // DMA 传输长度
 
 // 缓冲区状态枚举
 typedef enum {

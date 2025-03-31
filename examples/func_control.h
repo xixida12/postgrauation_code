@@ -25,10 +25,10 @@ void set_length_cnt(uint32_t tend_length,uint32_t data_cnt);
 /// @brief 软复位控制寄存器（0→1→0时序）
 void soft_rst();
 
-/// @brief 生成开始标志脉冲（低-高-低时序）
+/// @brief 生成开始标志脉冲（低-高时序）
 void set_begin_flag(void);
 
-/// @brief 生成结束标志脉冲（高-低-高时序）
+/// @brief 生成结束标志脉冲（低时序）
 void set_end_flag(void);
 
 #ifdef __cplusplus
