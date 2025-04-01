@@ -32,6 +32,7 @@ static atomic_bool first_trigger = ATOMIC_VAR_INIT(true);
 
 #define D_TENDLENGTH 40000
 #define CNT_LENGTH 1000
+
 #define MAXLENGTH 32768
 #define PACKET_SIZE 64       // 总数据包长度
 #define HEADER_SIZE 8         // 帧头长度
@@ -126,6 +127,9 @@ void* message(void* arg) {
                         break;
                     case 0x01:
                         set_begin_flag();
+                        if (atomic_exchange(&first_trigger, false)) {
+                            sem_post(&dma_sem); // 首次触发信号量
+                        }
                         printf("Operation: Trans Start\n");
                         break;
                     case 0x02:
@@ -178,17 +182,17 @@ void* dma_trans(void* arg) {
     struct timespec next_cycle;
     int ret,flag1;
     struct timespec next_time;
-
+    int n = 0;
     // 设置线程属性
     struct sched_param param = {.sched_priority = sched_get_priority_max(SCHED_FIFO)};
     pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
     mlockall(MCL_CURRENT | MCL_FUTURE);
     // 等待首次中断触发
-    //sem_wait(&dma_sem);
+    sem_wait(&dma_sem);
     // 初始化定时基准
     clock_gettime(CLOCK_MONOTONIC, &next_time);
     next_time.tv_nsec += CYCLE_INTERVAL_NS;
-    read(fd_plint, &flag1, sizeof(flag1));
+    //read(fd_plint, &flag1, sizeof(flag1));
     while (1) {
         // 计算下次触发时间
         next_time.tv_nsec += CYCLE_INTERVAL_NS;
@@ -196,7 +200,7 @@ void* dma_trans(void* arg) {
             next_time.tv_sec += 1;
             next_time.tv_nsec -= 1000000000;
         }
-
+        //printf("times = %d\n",n++);
         // 执行DMA传输
         //ret = axidma_oneway_transfer(axidma_dev, trans.output_channel,dma_buffers[active_buf], D_TENDLENGTH * 4, true);
         fill_buffer(&rb, axidma_dev, trans.output_channel,BUFFER_SIZE);
@@ -250,7 +254,7 @@ int main() {
 
     signal(SIGINT, handle_sigint);
     tcp_client_init("192.168.31.137", 2020);
-    dma_init(1024*1024);
+    dma_init(1024);
     sleep(1); // 等待初始化完成
     init_ring_buffer(&rb,axidma_dev);
     soft_rst();

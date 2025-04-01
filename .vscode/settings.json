@@ -1,6 +1,7 @@
 {
     "files.associations": {
         "*.dtsi": "c",
-        "sockios.h": "c"
+        "sockios.h": "c",
+        "libaxidma.h": "c"
     }
 }

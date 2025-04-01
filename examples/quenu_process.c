@@ -66,7 +66,7 @@ void fill_buffer(ring_buffer_t* rb, axidma_dev_t dev, int channel,size_t len_byt
     rb->free_count--;
     pthread_mutex_unlock(&rb->send_queue.mutex);
 
-    //printf("begin to fill buffer %d\n", rb->head);
+    printf("begin to fill buffer %d\n", rb->head);
     // 执行 DMA 传输
      
     axidma_oneway_transfer(dev, channel, rb->buffers[rb->head], BUFFER_SIZE, true);
