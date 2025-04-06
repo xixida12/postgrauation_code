@@ -35,7 +35,7 @@
  *----------------------------------------------------------------------------*/
 
 // TODO: Maybe this can be improved?
-static struct axidma_device *axidma_dev;
+static struct axidma_device *axidma_dev[AXIDMA_DEVICE_NUM];
 
 // A structure that represents a DMA buffer allocation
 struct axidma_dma_allocation {
@@ -209,7 +209,7 @@ static void axidma_vma_close(struct vm_area_struct *vma)
     struct axidma_dma_allocation *dma_alloc;
 
     // Get the AXI DMA allocation data and free the DMA buffer
-    dev = axidma_dev;
+    dev = axidma_dev[0];
     dma_alloc = vma->vm_private_data;
     dma_free_coherent(&dev->pdev->dev, dma_alloc->size, dma_alloc->kern_addr,
                       dma_alloc->dma_addr);
@@ -242,7 +242,8 @@ static int axidma_open(struct inode *inode, struct file *file)
     }
 
     // Place the axidma structure in the private data of the file
-    file->private_data = (void *)axidma_dev;
+    //file->private_data = (void *)axidma_dev[0];
+    file->private_data = container_of(inode->i_cdev, struct axidma_device, chrdev);
     return 0;
 }
 
@@ -298,14 +299,14 @@ static int axidma_mmap(struct file *file, struct vm_area_struct *vma)
         goto free_dma_region;
     }
 
-    /* Override the VMA close with our call, so that we can free the DMA region
-     * when the memory region is closed. Pass in the data to do so. */
+    // Override the VMA close with our call, so that we can free the DMA region
+    // when the memory region is closed. Pass in the data to do so. */
     vma->vm_ops = &axidma_vm_ops;
     vma->vm_private_data = dma_alloc;
 
     // Do not copy this memory region if this process is forked.
-    /* TODO: Figure out the proper way to actually handle multiple processes
-     * referring to the DMA buffer. */
+    // TODO: Figure out the proper way to actually handle multiple processes
+    // referring to the DMA buffer.
     vma->vm_flags |= VM_DONTCOPY;
 
     // Add the allocation to the driver's list of DMA buffers
@@ -321,8 +322,8 @@ ret:
     return rc;
 }
 
-/* Verifies that the pointer can be read and/or written to with the given size.
- * The user specifies the mode, either readonly, or not (read-write). */
+// Verifies that the pointer can be read and/or written to with the given size.
+// The user specifies the mode, either readonly, or not (read-write).
 static bool axidma_access_ok(const void __user *arg, size_t size, bool readonly)
 {
     // Note that VERIFY_WRITE implies VERIFY_WRITE, so read-write is handled
@@ -347,6 +348,7 @@ static long axidma_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
     struct axidma_device *dev;
     struct axidma_num_channels num_chans;
     struct axidma_channel_info usr_chans, kern_chans;
+    //struct axidma_channel_info kern_chans;
     struct axidma_register_buffer ext_buf;
     struct axidma_transaction trans;
     struct axidma_inout_transaction inout_trans;
@@ -402,7 +404,9 @@ static long axidma_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
             axidma_get_num_channels(dev, &num_chans);
             axidma_get_channel_info(dev, &kern_chans);
             size = num_chans.num_channels * sizeof(kern_chans.channels[0]);
+            //if (copy_to_user(((struct axidma_channel_info __user *)arg_ptr)->channels, kern_chans.channels, size)) {
             if (copy_to_user(usr_chans.channels, kern_chans.channels, size)) {
+
                 axidma_err("Unable to copy channel ids to userspace for "
                            "AXIDMA_GET_DMA_CHANNELS.\n");
                 return -EFAULT;
@@ -547,33 +551,41 @@ static const struct file_operations axidma_fops = {
  * Initialization and Cleanup
  *----------------------------------------------------------------------------*/
 
-int axidma_chrdev_init(struct axidma_device *dev)
+int axidma_chrdev_init(struct axidma_device *dev, const int dev_cnt)
 {
     int rc;
 
     // Store a global pointer to the axidma device
-    axidma_dev = dev;
-
-    // Allocate a major and minor number region for the character device
-    rc = alloc_chrdev_region(&dev->dev_num, dev->minor_num, dev->num_devices,
-                             dev->chrdev_name);
-    if (rc < 0) {
-        axidma_err("Unable to allocate character device region.\n");
-        goto ret;
+    axidma_dev[dev_cnt] = dev;
+    dev->dev_cnt = dev_cnt;
+    
+    if(dev_cnt == 0) {
+        
+        // Allocate a major and minor number region for the character device
+        rc = alloc_chrdev_region(&dev->dev_num, 0, 1, AXIDMA_DEV_NAME);
+        if (rc < 0) {
+            axidma_err("Unable to allocate character device region.\n");
+            goto ret;
+        }
+        
+        // Create a device class for our device
+        dev->dev_class = class_create(THIS_MODULE, AXIDMA_CLASS_NAME);
+        if (IS_ERR(dev->dev_class)) {
+            axidma_err("Unable to create a device class.\n");
+            rc = PTR_ERR(dev->dev_class);
+            goto free_chrdev_region;
+        }
     }
-
-    // Create a device class for our device
-    dev->dev_class = class_create(THIS_MODULE, dev->chrdev_name);
-    if (IS_ERR(dev->dev_class)) {
-        axidma_err("Unable to create a device class.\n");
-        rc = PTR_ERR(dev->dev_class);
-        goto free_chrdev_region;
+    else {
+        dev->dev_num = MKDEV(MAJOR(axidma_dev[0]->dev_num), dev_cnt);
+        rc = register_chrdev_region(dev->dev_num, 1, AXIDMA_DEV_NAME);
+        
+        dev->dev_class = axidma_dev[0]->dev_class;
     }
-
-    /* Create a device for our module. This will create a file on the
-     * filesystem, under "/dev/dev->chrdev_name". */
-    dev->device = device_create(dev->dev_class, NULL, dev->dev_num, NULL,
-                                dev->chrdev_name);
+    
+    // Create a device for our module. This will create a file on the
+    // filesystem, under "/dev/dev->chrdev_name".
+    dev->device = device_create(dev->dev_class, NULL, dev->dev_num, NULL, dev->chrdev_name);
     if (IS_ERR(dev->device)) {
         axidma_err("Unable to create a device.\n");
         rc = PTR_ERR(dev->device);
@@ -582,7 +594,7 @@ int axidma_chrdev_init(struct axidma_device *dev)
 
     // Register our character device with the kernel
     cdev_init(&dev->chrdev, &axidma_fops);
-    rc = cdev_add(&dev->chrdev, dev->dev_num, dev->num_devices);
+    rc = cdev_add(&dev->chrdev, dev->dev_num, 1);
     if (rc < 0) {
         axidma_err("Unable to add a character device.\n");
         goto device_cleanup;
@@ -591,7 +603,6 @@ int axidma_chrdev_init(struct axidma_device *dev)
     // Initialize the list for DMA mmap'ed allocations
     INIT_LIST_HEAD(&dev->dmabuf_list);
     INIT_LIST_HEAD(&dev->external_dmabufs);
-
     return 0;
 
 device_cleanup:
@@ -599,18 +610,20 @@ device_cleanup:
 class_cleanup:
     class_destroy(dev->dev_class);
 free_chrdev_region:
-    unregister_chrdev_region(dev->dev_num, dev->num_devices);
+    unregister_chrdev_region(dev->dev_num, 1);
 ret:
     return rc;
 }
 
-void axidma_chrdev_exit(struct axidma_device *dev)
+void axidma_chrdev_exit(struct axidma_device *dev, const int dev_cnt)
 {
     // Cleanup all related character device structures
     cdev_del(&dev->chrdev);
     device_destroy(dev->dev_class, dev->dev_num);
-    class_destroy(dev->dev_class);
-    unregister_chrdev_region(dev->dev_num, dev->num_devices);
+    if(dev_cnt == 0) {
+        class_destroy(dev->dev_class);
+    }
+    unregister_chrdev_region(dev->dev_num, 1);
 
     return;
 }

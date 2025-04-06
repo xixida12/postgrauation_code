@@ -24,12 +24,15 @@
  *----------------------------------------------------------------------------*/
 
 // The name to use for the character device. This is "axidma" by default.
-static char *chrdev_name = CHRDEV_NAME;
-module_param(chrdev_name, charp, S_IRUGO);
+//static char *chrdev_name = CHRDEV_NAME;
+//module_param(chrdev_name, charp, S_IRUGO);
 
 // The minor number to use for the character device. 0 by default.
-static int minor_num = MINOR_NUMBER;
-module_param(minor_num, int, S_IRUGO);
+//static int minor_num = MINOR_NUMBER;
+//module_param(minor_num, int, S_IRUGO);
+
+// The number of axidma probe.
+static int probe_num = 0;
 
 /*----------------------------------------------------------------------------
  * Platform Device Functions
@@ -39,34 +42,38 @@ static int axidma_probe(struct platform_device *pdev)
 {
     int rc;
     struct axidma_device *axidma_dev;
-
+    
     // Allocate a AXI DMA device structure to hold metadata about the DMA
     axidma_dev = kmalloc(sizeof(*axidma_dev), GFP_KERNEL);
     if (axidma_dev == NULL) {
         axidma_err("Unable to allocate the AXI DMA device structure.\n");
         return -ENOMEM;
     }
+    
     axidma_dev->pdev = pdev;
 
     // Initialize the DMA interface
+    
     rc = axidma_dma_init(pdev, axidma_dev);
     if (rc < 0) {
         goto free_axidma_dev;
     }
 
-    // Assign the character device name, minor number, and number of devices
-    axidma_dev->chrdev_name = chrdev_name;
-    axidma_dev->minor_num = minor_num;
-    axidma_dev->num_devices = NUM_DEVICES;
+    // Assign the character device name.
+    sprintf(axidma_dev->chrdev_name, "%s%d", CHRDEV_NAME, probe_num);
 
     // Initialize the character device for the module.
-    rc = axidma_chrdev_init(axidma_dev);
+    rc = axidma_chrdev_init(axidma_dev, probe_num);
     if (rc < 0) {
         goto destroy_dma_dev;
     }
 
     // Set the private data in the device to the AXI DMA device structure
     dev_set_drvdata(&pdev->dev, axidma_dev);
+    printk("Axidma%d Probe is OK!\n", probe_num);
+
+    probe_num = probe_num + 1;
+    
     return 0;
 
 destroy_dma_dev:
@@ -79,24 +86,26 @@ free_axidma_dev:
 static int axidma_remove(struct platform_device *pdev)
 {
     struct axidma_device *axidma_dev;
-
+    probe_num = probe_num - 1;
+    
     // Get the AXI DMA device structure from the device's private data
     axidma_dev = dev_get_drvdata(&pdev->dev);
-
+    
     // Cleanup the character device structures
-    axidma_chrdev_exit(axidma_dev);
-
+    axidma_chrdev_exit(axidma_dev, probe_num);
+    
     // Cleanup the DMA structures
     axidma_dma_exit(axidma_dev);
-
+    
     // Free the device structure
     kfree(axidma_dev);
+    printk("Axidma%d Remove is OK!\n", probe_num);
+
     return 0;
 }
 
 static const struct of_device_id axidma_compatible_of_ids[] = {
-    { .compatible = "xlnx,axidma-chrdev" },
-    {}
+    {   .compatible = "xlnx,axidma-chrdev"},
 };
 
 static struct platform_driver axidma_driver = {

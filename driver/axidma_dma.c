@@ -155,7 +155,7 @@ static void axidma_dma_callback(void *data)
         sig_info.si_signo = cb_data->notify_signal;
         sig_info.si_code = SI_QUEUE;
         sig_info.si_int = cb_data->channel_id;
-        send_sig_info(cb_data->notify_signal, &sig_info, cb_data->process);
+        //send_sig_info(cb_data->notify_signal, &sig_info, cb_data->process);
     }
 }
 
@@ -265,6 +265,7 @@ static int axidma_prep_transfer(struct axidma_chan *axidma_chan,
 
     // Return the DMA cookie for the transaction
     dma_tfr->cookie = dma_cookie;
+
     return 0;
 
 stop_dma:
@@ -308,7 +309,7 @@ static int axidma_start_transfer(struct axidma_chan *chan,
             goto stop_dma;
         }
     }
-
+    
     return 0;
 
 stop_dma:
@@ -500,12 +501,12 @@ int axidma_rw_transfer(struct axidma_device *dev,
     tx_tfr.channel_id = trans->tx_channel_id,
     tx_tfr.notify_signal = dev->notify_signal,
     tx_tfr.process = get_current(),
-    tx_tfr.cb_data = &dev->cb_data[trans->tx_channel_id];
+    tx_tfr.cb_data = &dev->cb_data[trans->tx_channel_id/trans->rx_channel_id];
 
     // Add in the frame information for VDMA transfers
-    if (tx_chan->type == AXIDMA_VDMA) {
-        memcpy(&tx_tfr.frame, &trans->tx_frame, sizeof(tx_tfr.frame));
-    }
+    //if (tx_chan->type == AXIDMA_VDMA) {
+    //    memcpy(&tx_tfr.frame, &trans->tx_frame, sizeof(tx_tfr.frame));
+    //}
 
     rx_tfr.sg_list = &rx_sg_list,
     rx_tfr.sg_len = 1,
@@ -515,12 +516,12 @@ int axidma_rw_transfer(struct axidma_device *dev,
     rx_tfr.channel_id = trans->rx_channel_id,
     rx_tfr.notify_signal = dev->notify_signal,
     rx_tfr.process = get_current(),
-    rx_tfr.cb_data = &dev->cb_data[trans->rx_channel_id];
+    rx_tfr.cb_data = &dev->cb_data[trans->rx_channel_id/trans->rx_channel_id];
 
     // Add in the frame information for VDMA transfers
-    if (tx_chan->type == AXIDMA_VDMA) {
-        memcpy(&rx_tfr.frame, &trans->rx_frame, sizeof(rx_tfr.frame));
-    }
+    //if (tx_chan->type == AXIDMA_VDMA) {
+    //    memcpy(&rx_tfr.frame, &trans->rx_frame, sizeof(rx_tfr.frame));
+    //}
 
     // Prep both the receive and transmit transfers
     rc = axidma_prep_transfer(tx_chan, &tx_tfr);
@@ -531,7 +532,7 @@ int axidma_rw_transfer(struct axidma_device *dev,
     if (rc < 0) {
         return rc;
     }
-
+    
     // Submit both transfers to the DMA engine, and wait on the receive transfer
     rc = axidma_start_transfer(tx_chan, &tx_tfr);
     if (rc < 0) {
@@ -541,7 +542,7 @@ int axidma_rw_transfer(struct axidma_device *dev,
     if (rc < 0) {
         return rc;
     }
-
+    
     return 0;
 }
 
@@ -716,8 +717,8 @@ int axidma_dma_init(struct platform_device *pdev, struct axidma_device *dev)
 
     axidma_info("DMA: Found %d transmit channels and %d receive channels.\n",
                 dev->num_dma_tx_chans, dev->num_dma_rx_chans);
-    axidma_info("VDMA: Found %d transmit channels and %d receive channels.\n",
-                dev->num_vdma_tx_chans, dev->num_vdma_rx_chans);
+    //axidma_info("VDMA: Found %d transmit channels and %d receive channels.\n",
+    //            dev->num_vdma_tx_chans, dev->num_vdma_rx_chans);
     return 0;
 
 free_callback_data:

@@ -30,8 +30,8 @@
 #define CYCLE_INTERVAL_NS 100000 // 100us
 static atomic_bool first_trigger = ATOMIC_VAR_INIT(true);
 
-#define D_TENDLENGTH 40000
-#define CNT_LENGTH 1000
+
+
 
 #define MAXLENGTH 32768
 #define PACKET_SIZE 64       // 总数据包长度
@@ -41,7 +41,7 @@ static unsigned int rbuffer[MAXLENGTH] = {0};
 extern struct dma_transfer trans;
 
 ring_buffer_t rb;
-    
+
 static sem_t dma_sem;
 static int fd_plint = -1;
 
@@ -127,17 +127,15 @@ void* message(void* arg) {
                         break;
                     case 0x01:
                         set_begin_flag();
-                        if (atomic_exchange(&first_trigger, false)) {
-                            sem_post(&dma_sem); // 首次触发信号量
-                        }
                         printf("Operation: Trans Start\n");
                         break;
                     case 0x02:
                         //void *buffers = axidma_malloc(axidma_dev, 30000*4);
                         
                         clock_gettime(CLOCK_MONOTONIC, &start);
+                        soft_rst();
                         //fill_buffer(&rb, axidma_dev, trans.output_channel,400);
-                        axidma_oneway_transfer(axidma_dev, trans.output_channel, trans.output_buf, 10000*4, true);
+                        //axidma_oneway_transfer(axidma_dev, trans.output_channel, trans.output_buf, 10000*4, true);
                         //enqueue_data(&send_queue, trans.input_buf, 10000*4);
                         clock_gettime(CLOCK_MONOTONIC, &end);
 
@@ -179,62 +177,65 @@ void* consumer(void* arg) {
 }
 
 void* dma_trans(void* arg) {
-    struct timespec next_cycle;
-    int ret,flag1;
-    struct timespec next_time;
-    int n = 0;
-    // 设置线程属性
-    struct sched_param param = {.sched_priority = sched_get_priority_max(SCHED_FIFO)};
-    pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
-    mlockall(MCL_CURRENT | MCL_FUTURE);
-    // 等待首次中断触发
-    sem_wait(&dma_sem);
-    // 初始化定时基准
-    clock_gettime(CLOCK_MONOTONIC, &next_time);
-    next_time.tv_nsec += CYCLE_INTERVAL_NS;
-    //read(fd_plint, &flag1, sizeof(flag1));
-    while (1) {
-        // 计算下次触发时间
-        next_time.tv_nsec += CYCLE_INTERVAL_NS;
-        if (next_time.tv_nsec >= 1000000000) {
-            next_time.tv_sec += 1;
-            next_time.tv_nsec -= 1000000000;
-        }
-        //printf("times = %d\n",n++);
-        // 执行DMA传输
-        //ret = axidma_oneway_transfer(axidma_dev, trans.output_channel,dma_buffers[active_buf], D_TENDLENGTH * 4, true);
-        fill_buffer(&rb, axidma_dev, trans.output_channel,BUFFER_SIZE);
-
-        // 精确等待到下一个周期
-        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next_time, NULL);
-    }
-   
-    return NULL;
-}
-
-
-// 中断处理线程
-void* irq_thread(void* arg) {
     int flag1;
     struct sched_param param = {.sched_priority = sched_get_priority_max(SCHED_FIFO)};
     pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
+    mlockall(MCL_CURRENT | MCL_FUTURE);
+    
+    while (1) {
 
-    /*while (1) {
+        // 等待中断触发 
+        
+        // 执行DMA传输
+        fill_buffer(&rb, axidma_dev, trans.output_channel, BUFFER_SIZE);
+        sem_wait(&dma_sem);
+
+    }
+    return NULL;
+}
+
+void* irq_thread(void* arg) {
+    int flag1,n=0;
+    struct sched_param param = {.sched_priority = sched_get_priority_max(SCHED_FIFO)-1};
+    pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
+    mlockall(MCL_CURRENT | MCL_FUTURE);
+    while (1) {
         if (read(fd_plint, &flag1, sizeof(flag1)) < 0) {
             perror("read");
             break;
         }
-        sem_post(&dma_sem); // 触发DMA传输
-    }*/
-    while (0) {
-        read(fd_plint, &flag1, sizeof(flag1));
-        
-        if (atomic_exchange(&first_trigger, false)) {
-            sem_post(&dma_sem); // 首次触发信号量
-        }
+        // 每次中断到达时触发DMA传输
+        sem_post(&dma_sem);
+        //printf("IRQ triggered times: %d\n", n++);
     }
     return NULL;
 }
+
+/*void* irq_thread(void* arg) {
+    int flag1,n;
+    static bool first_interrupt = true;  // 静态变量标识是否为首次中断
+    struct sched_param param = {.sched_priority = sched_get_priority_max(SCHED_FIFO)};
+    pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
+
+    while (1) {
+        if (read(fd_plint, &flag1, sizeof(flag1)) < 0) {
+            perror("read");
+            break;
+        }
+        
+        // 首次中断仅更新标志，不触发DMA
+        if (first_interrupt) {
+            first_interrupt = false;
+            printf("First IRQ triggered, waiting for DMA transfer...\n");
+        } 
+        // 第二次及后续中断触发DMA
+        else {
+            sem_post(&dma_sem);
+            printf("IRQ triggered times: %d\n", n++);
+        }
+    }
+    return NULL;
+}*/
 
 
 void handle_sigint(int sig) {
@@ -264,9 +265,19 @@ int main() {
         perror("open /dev/plint");
         pthread_exit(NULL);
     }
+    // Initialize the semaphore
+    if (sem_init(&dma_sem, 0, 0) != 0) {
+        perror("sem_init");
+        exit(EXIT_FAILURE);
+    }
 
+
+    //fill_buffer(&rb, axidma_dev, trans.output_channel, BUFFER_SIZE);
     sleep(5); // 等待初始化完成
-    pthread_t consumer_thread, message_thread, dma_trans_thread,d_irq_thread;
+    printf("DMA transfer initialized.\n");
+    pthread_t consumer_thread, message_thread, dma_trans_thread, d_irq_thread;
+
+
 
     // 创建线程 
     pthread_create(&d_irq_thread, NULL, irq_thread, NULL);
@@ -281,10 +292,10 @@ int main() {
     CPU_SET(0, &cpuset1);
     pthread_attr_setaffinity_np(dma_trans_thread, sizeof(cpu_set_t), &cpuset1);
 
-    /*cpu_set_t cpuset;
+    cpu_set_t cpuset;
     CPU_ZERO(&cpuset);
     CPU_SET(1, &cpuset);
-    pthread_attr_setaffinity_np(consumer_thread, sizeof(cpu_set_t), &cpuset);*/
+    pthread_attr_setaffinity_np(d_irq_thread, sizeof(cpu_set_t), &cpuset);
 
     // 等待线程结束
     pthread_join(d_irq_thread, NULL);

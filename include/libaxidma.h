@@ -17,6 +17,8 @@
 #include <stddef.h>
 #include <sys/types.h>
 
+// The number of axidma devices
+#define AXIDMA_DEVICE_NUM           2
 
 #define XPAR_BRAM_0_BASEADDR   0x43c00000
 #define DMA_0_BASEADDR   0x40400000
@@ -66,7 +68,7 @@ typedef void (*axidma_cb_t)(int channel_id, void *data);
  *
  * @return A handle to the AXI DMA device on success, NULL on failure.
  **/
-struct axidma_dev *axidma_init();
+struct axidma_dev *axidma_init(const char *__file, const int dev_cnt);
 
 /**
  * Tears down and destroys an AXI DMA device, deallocating its resources.

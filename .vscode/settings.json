@@ -2,6 +2,7 @@
     "files.associations": {
         "*.dtsi": "c",
         "sockios.h": "c",
-        "libaxidma.h": "c"
+        "libaxidma.h": "c",
+        "axidma.h": "c"
     }
 }

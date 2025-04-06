@@ -23,9 +23,6 @@
 #include <unistd.h>             // Close() system call
 #include <errno.h>              // Error codes
 #include <signal.h>             // Signal handling functions
-#include <stddef.h>             // For NULL definition
-#include <stdint.h>
-#include <signal.h>             // Signal handling functions
 
 #include "libaxidma.h"          // Local definitions
 #include "axidma_ioctl.h"       // The IOCTL interface to AXI DMA
@@ -56,7 +53,7 @@ struct axidma_dev {
 };
 
 // The DMA device structure, and a boolean checking if it's already open
-struct axidma_dev axidma_dev = {0};
+struct axidma_dev axidma_dev[AXIDMA_DEVICE_NUM] = {0};
 
 /*----------------------------------------------------------------------------
  * Private Helper Functions
@@ -64,8 +61,9 @@ struct axidma_dev axidma_dev = {0};
 
 /* Categorizes the DMA channels by their type and direction, getting their ID's
  * and placing them into separate arrays. */
-static int categorize_channels(axidma_dev_t dev,
-        struct axidma_chan *channels, struct axidma_num_channels *num_chan)
+static int categorize_channels( axidma_dev_t dev,
+                                struct axidma_chan *channels,
+                                struct axidma_num_channels *num_chan)
 {
     int i;
     struct axidma_chan *chan;
@@ -78,14 +76,12 @@ static int categorize_channels(axidma_dev_t dev,
     }
 
     // Allocate arrays for the DMA channel ids
-    dev->dma_tx_chans.data = malloc(num_chan->num_dma_tx_channels *
-            sizeof(dev->dma_tx_chans.data[0]));
+    dev->dma_tx_chans.data = malloc(num_chan->num_dma_tx_channels * sizeof(dev->dma_tx_chans.data[0]));
     if (dev->dma_tx_chans.data == NULL) {
         free(dev->channels);
         return -ENOMEM;
     }
-    dev->dma_rx_chans.data = malloc(num_chan->num_dma_rx_channels *
-            sizeof(dev->dma_rx_chans.data[0]));
+    dev->dma_rx_chans.data = malloc(num_chan->num_dma_rx_channels * sizeof(dev->dma_rx_chans.data[0]));
     if (dev->dma_rx_chans.data == NULL) {
         free(dev->channels);
         free(dev->dma_tx_chans.data);
@@ -93,7 +89,7 @@ static int categorize_channels(axidma_dev_t dev,
     }
 
     // Allocate arrays for the VDMA channel ids
-    dev->vdma_tx_chans.data = malloc(num_chan->num_vdma_tx_channels *
+    /*dev->vdma_tx_chans.data = malloc(num_chan->num_vdma_tx_channels *
             sizeof(dev->vdma_tx_chans.data[0]));
     if (dev->vdma_tx_chans.data == NULL) {
         free(dev->channels);
@@ -109,7 +105,7 @@ static int categorize_channels(axidma_dev_t dev,
         free(dev->dma_rx_chans.data);
         free(dev->vdma_tx_chans.data);
         return -ENOMEM;
-    }
+    }*/
 
     // Place the DMA channel ID's into the appropiate array
     dev->num_channels = num_chan->num_channels;
@@ -190,21 +186,21 @@ static int probe_channels(axidma_dev_t dev)
 
 static void axidma_callback(int signal, siginfo_t *siginfo, void *context)
 {
-    int channel_id;
-    dma_channel_t *chan;
+    //int channel_id;
+    //dma_channel_t *chan;
 
-    assert(0 <= siginfo->si_int && siginfo->si_int < axidma_dev.num_channels);
+    //assert(0 <= siginfo->si_int && siginfo->si_int < axidma_dev.num_channels);
 
     // Silence the compiler
     (void)signal;
     (void)context;
 
     // If the user defined a callback for a given channel, invoke it
-    channel_id = siginfo->si_int;
-    chan = &axidma_dev.channels[channel_id];
-    if (chan->callback != NULL) {
-        chan->callback(channel_id, chan->user_data);
-    }
+    //channel_id = siginfo->si_int;
+    //chan = &axidma_dev[channel_id/2].channels[channel_id];
+    //if (chan->callback != NULL) {
+    //    chan->callback(channel_id, chan->user_data);
+    //}
 
     return;
 }
@@ -275,48 +271,46 @@ static unsigned long dir_to_ioctl(enum axidma_dir dir)
 
 /* Initializes the AXI DMA device, returning a new handle to the
  * axidma_device. */
-struct axidma_dev *axidma_init()
+struct axidma_dev *axidma_init(const char *__file, const int dev_cnt)
 {
-    assert(!axidma_dev.initialized);
+    assert(!axidma_dev[dev_cnt].initialized);
 
     // Open the AXI DMA device
-    axidma_dev.fd = open(AXIDMA_DEV_PATH, O_RDWR|O_EXCL);
-    if (axidma_dev.fd < 0) {
+    axidma_dev[dev_cnt].fd = open(__file, O_RDWR|O_EXCL);
+    if (axidma_dev[dev_cnt].fd < 0) {
         perror("Error opening AXI DMA device");
-        fprintf(stderr, "Expected the AXI DMA device at the path `%s`\n",
-                AXIDMA_DEV_PATH);
+        fprintf(stderr, "Expected the AXI DMA device at the path `%s`\n", __file);
         return NULL;
     }
 
     // Query the AXIDMA device for all of its channels
-    if (probe_channels(&axidma_dev) < 0) {
-        close(axidma_dev.fd);
+    if (probe_channels(&axidma_dev[dev_cnt]) < 0) {
+        close(axidma_dev[dev_cnt].fd);
         return NULL;
     }
 
     // TODO: Should really check that signal is not already taken
     /* Setup a real-time signal to indicate when transactions have completed,
      * and request the driver to send them to us. */
-    if (setup_dma_callback(&axidma_dev) < 0) {
-        close(axidma_dev.fd);
+    if (setup_dma_callback(&axidma_dev[dev_cnt]) < 0) {
+        close(axidma_dev[dev_cnt].fd);
         return NULL;
     }
 
     // Return the AXI DMA device to the user
-    axidma_dev.initialized = true;
-    return &axidma_dev;
+    axidma_dev[dev_cnt].initialized = true;
+    return &axidma_dev[dev_cnt];
 }
 
 // Tears down the given AXI DMA device structure
 void axidma_destroy(axidma_dev_t dev)
 {
     // Free the arrays used for channel id's and channel metadata
-    free(dev->vdma_rx_chans.data);
-    free(dev->vdma_tx_chans.data);
+    //free(dev->vdma_rx_chans.data);
+    //free(dev->vdma_tx_chans.data);
     free(dev->dma_rx_chans.data);
     free(dev->dma_tx_chans.data);
     free(dev->channels);
-
     // Close the AXI DMA device
     if (close(dev->fd) < 0) {
         perror("Failed to close the AXI DMA device");
@@ -324,7 +318,7 @@ void axidma_destroy(axidma_dev_t dev)
     }
 
     // Free the device structure
-    axidma_dev.initialized = false;
+    //axidma_dev.initialized = false;
     return;
 }
 
@@ -449,24 +443,24 @@ int axidma_oneway_transfer(axidma_dev_t dev, int channel, void *buf,
     struct axidma_transaction trans;
     unsigned long axidma_cmd;
     dma_channel_t *dma_chan;
-    
-    //assert(find_channel(dev, channel) != NULL);
-   
+
+    assert(find_channel(dev, channel) != NULL);
+
     // Setup the argument structure to the IOCTL
     dma_chan = find_channel(dev, channel);
     trans.wait = wait;
     trans.channel_id = channel;
     trans.buf = buf;
     trans.buf_len = len;
-   
-    axidma_cmd = AXIDMA_DMA_READ;//dir_to_ioctl(dma_chan->dir);
-    
+    axidma_cmd = dir_to_ioctl(dma_chan->dir);
+
     // Perform the given transfer
-    rc = ioctl(dev->fd, AXIDMA_DMA_READ, &trans);
+    rc = ioctl(dev->fd, axidma_cmd, &trans);
     if (rc < 0) {
         perror("Failed to perform the AXI DMA transfer");
         return rc;
     }
+
     return 0;
 }
 
@@ -511,7 +505,7 @@ int axidma_twoway_transfer(axidma_dev_t dev, int tx_channel, void *tx_buf,
     if (rc < 0) {
         perror("Failed to perform the AXI DMA read-write transfer");
     }
-
+    
     return rc;
 }
 
@@ -724,3 +718,6 @@ void* axidma_alloc_buffer(size_t size) {
 void axidma_free_buffer(void* buffer) {
     free(buffer);
 }
+
+
+

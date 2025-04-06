@@ -20,10 +20,15 @@
  *----------------------------------------------------------------------------*/
 
 // The standard name for the AXI DMA device
-#define AXIDMA_DEV_NAME     "axidma"
+#define AXIDMA_DEV_NAME         "axidma"
+#define AXIDMA_DEV_NAME_0       "axidma0"
+#define AXIDMA_DEV_NAME_1       "axidma1"
+#define AXIDMA_CLASS_NAME       AXIDMA_DEV_NAME
 
 // The standard path to the AXI DMA device
-#define AXIDMA_DEV_PATH     ("/dev/" AXIDMA_DEV_NAME)
+#define AXIDMA_DEV_PATH         ("/dev/" AXIDMA_DEV_NAME)
+#define AXIDMA_DEV_PATH_0       ("/dev/" AXIDMA_DEV_NAME_0)
+#define AXIDMA_DEV_PATH_1       ("/dev/" AXIDMA_DEV_NAME_1)
 
 /*----------------------------------------------------------------------------
  * IOCTL Argument Definitions

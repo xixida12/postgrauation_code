@@ -47,10 +47,11 @@ struct axidma_cb_data;
 
 // All of the meta-data needed for an axidma device
 struct axidma_device {
+    int dev_cnt;                    // The number of various axidma devices
     int num_devices;                // The number of devices
     unsigned int minor_num;         // The minor number of the device
     dev_t dev_num;                  // The device number of the device
-    char *chrdev_name;              // The name of the character device
+    char chrdev_name[10];           // The name of the character device
     struct device *device;          // Device structure for the char device
     struct class *dev_class;        // The device class for the chardevice
     struct cdev chrdev;             // The character device structure
@@ -71,6 +72,8 @@ struct axidma_device {
 /*----------------------------------------------------------------------------
  * Character Device Definitions
  *----------------------------------------------------------------------------*/
+// The number of axidma devices
+#define AXIDMA_DEVICE_NUM           2
 
 // Default name of the character of the device
 #define CHRDEV_NAME                 AXIDMA_DEV_NAME
@@ -80,8 +83,8 @@ struct axidma_device {
 #define NUM_DEVICES                 1
 
 // Function prototypes
-int axidma_chrdev_init(struct axidma_device *dev);
-void axidma_chrdev_exit(struct axidma_device *dev);
+int axidma_chrdev_init(struct axidma_device *dev, const int dev_cnt);
+void axidma_chrdev_exit(struct axidma_device *dev, const int dev_cnt);
 
 /*----------------------------------------------------------------------------
  * DMA Device Definitions

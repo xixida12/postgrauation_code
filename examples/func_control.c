@@ -36,7 +36,7 @@ void soft_rst(){
 void set_begin_flag(){
 
     soft_rst();
-
+    usleep(10);
     uint32_t tem = read_from_address(XPAR_BRAM_0_BASEADDR);
     uint32_t tem_1 = tem | 0x2;
     uint32_t tem_0 = tem & (~0x2);
