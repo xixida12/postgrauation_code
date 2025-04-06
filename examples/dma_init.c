@@ -8,83 +8,90 @@
 #include "libaxidma.h"          // Interface ot the AXI DMA library
 #include "dma_init.h"          // Interface ot the AXI DMA library
 
-axidma_dev_t axidma_dev;
-struct dma_transfer trans;
+axidma_dev_t axidma_dev[AXIDMA_DEVICE_NUM];
+struct dma_transfer *trans[AXIDMA_DEVICE_NUM];
 
 int dma_init(int input_size)
 {
+
+    char axidma_device_path[2][30] = {  AXIDMA_DEV_PATH_0,
+                                        AXIDMA_DEV_PATH_1};
     int rc = 0;  // 返回值
-    const array_t *tx_chans, *rx_chans;
 
-    // 解析输入参数
-    memset(&trans, 0, sizeof(trans));
+    int i;
+    int num_transfers;
+    int tx_channel, rx_channel;
+    size_t tx_size, rx_size;
 
-    // 初始化 AXIDMA 设备
-    axidma_dev = axidma_init();
-    if (axidma_dev == NULL) {
-        fprintf(stderr, "Error: Failed to initialize the AXI DMA device.\n");
-        return 1;
-    }
-    printf("Succeed to initialize the AXI DMA device.\n");
+    const array_t *tx_chans[AXIDMA_DEVICE_NUM], *rx_chans[AXIDMA_DEVICE_NUM];
+    struct axidma_video_frame transmit_frame, *tx_frame, receive_frame, *rx_frame;
 
-    // 获取 TX（发送）和 RX（接收）通道
-    tx_chans = axidma_get_dma_tx(axidma_dev);
-    if (tx_chans == NULL || tx_chans->len < 1) {
-        fprintf(stderr, "Error: No transmit channels were found.\n");
-        rc = -ENODEV;
-        goto destroy_axidma;
-    }
+    // Initialize the AXI DMA device
+    for(int i = 0; i < 2; i++){
+        axidma_dev[i] = axidma_init(axidma_device_path[i], i);
+        if (axidma_dev[i] == NULL) {
+            fprintf(stderr, "Failed to initialize the AXI DMA %d device.\n", i);
+            rc = 1;
+            goto ret;
+        }
 
-    rx_chans = axidma_get_dma_rx(axidma_dev);
-    if (rx_chans == NULL || rx_chans->len < 1) {
-        fprintf(stderr, "Error: No receive channels were found.\n");
-        rc = -ENODEV;
-        goto destroy_axidma;
-    }
+        trans[i]->tx_size = input_size * 4;
+        trans[i]->rx_size = input_size * 4;
+        // Map memory regions for the transmit and receive buffers
+        trans[i]->tx_buf = axidma_malloc(axidma_dev[i], trans[i]->tx_size);
+        if (trans[i]->tx_buf == NULL) {
+            perror("Unable to allocate transmit buffer from the AXI DMA device.");
+            rc = -1;
+            goto destroy_axidma;
+        }
+        trans[i]->rx_buf = axidma_malloc(axidma_dev[i], trans[i]->rx_size);
+        if (trans[i]->rx_buf == NULL) {
+            perror("Unable to allocate receive buffer from the AXI DMA device");
+            rc = -1;
+            goto free_tx_buf;
+        }
 
-    // 如果用户没有指定通道，默认选择编号最低的通道
-    /*if (trans.input_channel == -1) {
-        trans.input_channel = tx_chans->data[0];
-    }
-    if (trans.output_channel == -1) {
-        trans.output_channel = rx_chans->data[0];
-    }*/
+        // Get all the transmit and receive channels
+        if (0) {
+            //tx_chans[i] = axidma_get_vdma_tx(axidma_dev);
+            //rx_chans[i] = axidma_get_vdma_rx(axidma_dev);
+            //tx_frame = &transmit_frame;
+            //rx_frame = &receive_frame;
+        } else {
+            tx_chans[i] = axidma_get_dma_tx(axidma_dev[i]);
+            rx_chans[i] = axidma_get_dma_rx(axidma_dev[i]);
+            tx_frame = NULL;
+            rx_frame = NULL;
+        }
+        if (tx_chans[i]->len < 1) {
+            fprintf(stderr, "Error: No transmit channels were found.\n");
+            rc = -ENODEV;
+            goto free_rx_buf;
+        }
+        if (rx_chans[i]->len < 1) {
+            fprintf(stderr, "Error: No receive channels were found.\n");
+            rc = -ENODEV;
+            goto free_rx_buf;
+        }
 
-    // 硬编码发送和接收通道
-    trans.input_channel = 0;
-    trans.output_channel = 1;
+        // If the user didn't specify the channels, we assume that the transmit and
+        // receive channels are the lowest numbered ones.
+        //if (tx_channel == -1 && rx_channel == -1) {
+        trans[i]->tx_channel = tx_chans[i]->data[0];
+        trans[i]->rx_channel = rx_chans[i]->data[0];
+        //}
+        printf("Axidma%d Using transmit channel %d and receive channel %d.\n", i, trans[i]->tx_channel, trans[i]->rx_channel);
 
-    printf("AXI DMA File Transfer Info:\n");
-    printf("\tTransmit Channel: %d\n", trans.input_channel);
-    printf("\tReceive Channel: %d\n", trans.output_channel);
-
-    // 设置传输数据大小
-    trans.input_size = input_size * 4;
-    trans.output_size = input_size * 4;
-    
-    // 分配 DMA 传输缓冲区
-    trans.output_buf = axidma_malloc(axidma_dev, trans.output_size);
-    if (trans.output_buf == NULL) {
-        fprintf(stderr, "Error: Failed to allocate output buffer.\n");
-        rc = -ENOMEM;
-        goto destroy_axidma;
-    }
-
-    trans.input_buf = axidma_malloc(axidma_dev, trans.input_size);
-    if (trans.input_buf == NULL) {
-        fprintf(stderr, "Error: Failed to allocate input buffer.\n");
-        rc = -ENOMEM;
-        goto free_output_buf;
-    }
-
-printf("dma_init sucess\n");
-    return 0;  // 返回错误代码
-// 释放资源
-free_output_buf:
-    axidma_free(axidma_dev, &trans.output_buf, trans.output_size);
+free_rx_buf:
+        axidma_free(axidma_dev[i], trans[i]->rx_buf, trans[i]->rx_size);
+free_tx_buf:
+        axidma_free(axidma_dev[i], trans[i]->tx_buf, trans[i]->tx_size);
 
 destroy_axidma:
-    axidma_destroy(axidma_dev);
+        axidma_destroy(axidma_dev[i]);
+    }
 
-    return rc;  // 返回错误代码
+ret:
+    return rc;
+
 }

@@ -52,6 +52,9 @@ struct axidma_dev {
     dma_channel_t *channels;    ///< All of the VDMA/DMA channels in the system
 };
 
+
+
+
 // The DMA device structure, and a boolean checking if it's already open
 struct axidma_dev axidma_dev[AXIDMA_DEVICE_NUM] = {0};
 
@@ -650,7 +653,7 @@ uint32_t read_from_address(off_t phys_addr) {
  *----------------------------------------------------------------------------*/
 
 
-int axidma0send(axidma_dev_t dev, struct dma_transfer *trans, unsigned int *sbuffer)
+/*int axidma0send(axidma_dev_t dev, struct dma_transfer *trans, unsigned int *sbuffer)
 {
     int rc;
 
@@ -703,7 +706,7 @@ int axidma0read(axidma_dev_t dev, struct dma_transfer *trans, unsigned int *rbuf
     memcpy(rbuffer, trans->output_buf, trans->output_size);
 
     return 1;
-}
+}*/
 
 
 void* axidma_alloc_buffer(size_t size) {

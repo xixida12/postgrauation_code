@@ -306,15 +306,17 @@ void axidma_stop_transfer(axidma_dev_t dev, int channel);
  A convenient structure to carry information around about the transfer
  **/
 struct dma_transfer {
-    int input_fd;           // The file descriptor for the input file
-    int input_channel;      // The channel used to send the data
-    int input_size;         // The amount of data to send
-    void *input_buf;        // The buffer to hold the input data
-    int output_fd;          // The file descriptor for the output file
-    int output_channel;     // The channel used to receive the data
-    int output_size;        // The amount of data to receive
-    void *output_buf;       // The buffer to hold the output
-};
+        int tx_fd;           // The file descriptor for the input file
+        int tx_channel;      // The channel used to send the data
+        int tx_size;         // The amount of data to send
+        void *tx_buf;        // The buffer to hold the input data
+        int rx_fd;          // The file descriptor for the output file
+        int rx_channel;     // The channel used to receive the data
+        int rx_size;        // The amount of data to receive
+        void *rx_buf;       // The buffer to hold the output
+    };
+
+typedef struct dma_transfer* dma_transfer_t;
 
 //A read/write operation to memory
 void write_to_address(off_t phys_addr, uint32_t value);
@@ -329,16 +331,16 @@ To facilitate enablement and manipulation of registers
 @param[in] trans transfer structure
 @param[in] sbuffer The data to be sent
 */
-int axidma0send(axidma_dev_t dev, struct dma_transfer *trans,
-                         unsigned int *sbuffer);
+/*int axidma0send(axidma_dev_t dev, struct dma_transfer *trans,
+                         unsigned int *sbuffer);*/
 /*A top-level DMA reading function
 @param[in] dev An #axidma_dev_t returned by #axidma_init.
 @param[in] trans transfer structure
 @param[in] rbuffer The data to be received
 return  Accept the size of the data
 */
-int axidma0read(axidma_dev_t dev, struct dma_transfer *trans,
-                         unsigned int *rbuffer);
+/*int axidma0read(axidma_dev_t dev, struct dma_transfer *trans,
+                         unsigned int *rbuffer);*/
 
 void* axidma_alloc_buffer(size_t size);
 void axidma_free_buffer(void* buffer);

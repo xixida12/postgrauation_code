@@ -30,15 +30,11 @@
 #define CYCLE_INTERVAL_NS 100000 // 100us
 static atomic_bool first_trigger = ATOMIC_VAR_INIT(true);
 
-
-
-
 #define MAXLENGTH 32768
 #define PACKET_SIZE 64       // 总数据包长度
 #define HEADER_SIZE 8         // 帧头长度
 #define COMMAND_POS 8        // 指令位置（第9个字节）
 static unsigned int rbuffer[MAXLENGTH] = {0};
-extern struct dma_transfer trans;
 
 ring_buffer_t rb;
 
@@ -187,7 +183,7 @@ void* dma_trans(void* arg) {
         // 等待中断触发 
         
         // 执行DMA传输
-        fill_buffer(&rb, axidma_dev, trans.output_channel, BUFFER_SIZE);
+        fill_buffer(&rb, axidma_dev[0], trans[0]->rx_channel, BUFFER_SIZE);
         sem_wait(&dma_sem);
 
     }
@@ -257,7 +253,7 @@ int main() {
     tcp_client_init("192.168.31.137", 2020);
     dma_init(1024);
     sleep(1); // 等待初始化完成
-    init_ring_buffer(&rb,axidma_dev);
+    init_ring_buffer(&rb,axidma_dev[0]);
     soft_rst();
     set_length_cnt(D_TENDLENGTH,CNT_LENGTH);
 

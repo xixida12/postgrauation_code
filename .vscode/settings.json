@@ -3,6 +3,7 @@
         "*.dtsi": "c",
         "sockios.h": "c",
         "libaxidma.h": "c",
-        "axidma.h": "c"
+        "axidma.h": "c",
+        "dma_init.h": "c"
     }
 }
