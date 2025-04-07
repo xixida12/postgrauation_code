@@ -36,14 +36,11 @@ static atomic_bool first_trigger = ATOMIC_VAR_INIT(true);
 #define COMMAND_POS 8        // 指令位置（第9个字节）
 static unsigned int rbuffer[MAXLENGTH] = {0};
 
-extern struct dma_transfer trans[AXIDMA_DEVICE_NUM];
-extern axidma_dev_t axidma_device[AXIDMA_DEVICE_NUM];
+ring_buffer_t rb;
 
-extern ring_buffer_t rb;
-
-static sem_t dma_sem;
-static int fd_plint = -1;
-
+static sem_t dma_sem0,dma_sem1;
+static int fd_plint0 = -1;
+static int fd_plint1 = -1;
 int sock_fd;
 read_data_t read_data;
 struct timespec start_time, end_time;
@@ -132,9 +129,9 @@ void* message(void* arg) {
                         //void *buffers = axidma_malloc(axidma_dev, 30000*4);
                         
                         clock_gettime(CLOCK_MONOTONIC, &start);
-                        soft_rst();
+                        
                         //fill_buffer(&rb, axidma_dev, trans.output_channel,400);
-                        //axidma_oneway_transfer(axidma_dev, trans.output_channel, trans.output_buf, 10000*4, true);
+                        axidma_oneway_transfer(axidma_device0, trans0.rx_channel, trans0.rx_buf, 1000*4, true);
                         //enqueue_data(&send_queue, trans.input_buf, 10000*4);
                         clock_gettime(CLOCK_MONOTONIC, &end);
 
@@ -186,10 +183,8 @@ void* dma_trans(void* arg) {
         // 等待中断触发 
         
         // 执行DMA传输
-        //fill_buffer(&rb, axidma_device[0], trans[0].rx_channel, BUFFER_SIZE);
-
-        axidma_oneway_transfer(axidma_device[0], trans[0].rx_channel, trans[0].rx_buf, 1000*4, true);
-        sem_wait(&dma_sem);
+        fill_buffer(&rb, axidma_device0, trans0.rx_channel, BUFFER_SIZE);
+        sem_wait(&dma_sem0);
 
     }
     return NULL;
@@ -201,13 +196,13 @@ void* irq_thread(void* arg) {
     pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
     mlockall(MCL_CURRENT | MCL_FUTURE);
     while (1) {
-        if (read(fd_plint, &flag1, sizeof(flag1)) < 0) {
+        if (read(fd_plint0, &flag1, sizeof(flag1)) < 0) {
             perror("read");
             break;
         }
         // 每次中断到达时触发DMA传输
-        sem_post(&dma_sem);
-        //printf("IRQ triggered times: %d\n", n++);
+        sem_post(&dma_sem0);
+        printf("IRQ triggered times: %d\n", n++);
     }
     return NULL;
 }
@@ -246,7 +241,7 @@ void handle_sigint(int sig) {
     //free_ring_buffer(&rb,axidma_dev,D_TENDLENGTH);
     //axidma_stop_transfer(axidma_dev, trans.output_channel);
     close_tcp_client();
-    axidma_destroy(axidma_device[0]);
+    axidma_destroy(axidma_device0);
     //axidma_free(axidma_dev, &trans.output_buf, trans.output_size);
 
     exit(0);  // 正常退出
@@ -258,16 +253,24 @@ int main() {
     tcp_client_init("192.168.31.137", 2020);
     dma_init(1024);
     sleep(1); // 等待初始化完成
-    //init_ring_buffer(&rb, axidma_device[0]);
+    init_ring_buffer(&rb,axidma_device0);
     soft_rst();
     set_length_cnt(D_TENDLENGTH,CNT_LENGTH);
 
-    if ((fd_plint = open("/dev/plint", O_RDONLY)) < 0) {
+    if ((fd_plint0 = open("/dev/plint", O_RDONLY)) < 0) {
+        perror("open /dev/plint");
+        pthread_exit(NULL);
+    }
+    if ((fd_plint1 = open("/dev/plint_test", O_RDONLY)) < 0) {
         perror("open /dev/plint");
         pthread_exit(NULL);
     }
     // Initialize the semaphore
-    if (sem_init(&dma_sem, 0, 0) != 0) {
+    if (sem_init(&dma_sem0, 0, 0) != 0) {
+        perror("sem_init");
+        exit(EXIT_FAILURE);
+    }
+    if (sem_init(&dma_sem1, 0, 0) != 0) {
         perror("sem_init");
         exit(EXIT_FAILURE);
     }

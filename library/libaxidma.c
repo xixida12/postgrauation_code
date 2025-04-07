@@ -26,20 +26,38 @@
 
 #include "libaxidma.h"          // Local definitions
 #include "axidma_ioctl.h"       // The IOCTL interface to AXI DMA
+
 /*----------------------------------------------------------------------------
  * Internal definitions
  *----------------------------------------------------------------------------*/
 
 // A structure that holds metadata about each channel
-
+typedef struct dma_channel {
+    enum axidma_dir dir;        ///< Direction of the channel
+    enum axidma_type type;      ///< Type of the channel
+    int channel_id;             ///< Integer id of the channel.
+    axidma_cb_t callback;       ///< Callback function for channel completion
+    void *user_data;            ///< User data to pass to the callback
+} dma_channel_t;
 
 // The structure that represents the AXI DMA device
+struct axidma_dev {
+    bool initialized;           ///< Indicates initialization for this struct.
+    int fd;                     ///< File descriptor for the device
+    array_t dma_tx_chans;       ///< Channel id's for the DMA transmit channels
+    array_t dma_rx_chans;       ///< Channel id's for the DMA receive channels
+    array_t vdma_tx_chans;      ///< Channel id's for the VDMA transmit channels
+    array_t vdma_rx_chans;      ///< Channel id's for the VDMA receive channels
+    int num_channels;           ///< The total number of DMA channels
+    dma_channel_t *channels;    ///< All of the VDMA/DMA channels in the system
+};
+
 
 
 
 // The DMA device structure, and a boolean checking if it's already open
-extern struct axidma_dev axidma_device[AXIDMA_DEVICE_NUM] = {0};
-
+struct axidma_dev axidma_device0 = {0};
+struct axidma_dev axidma_device1 = {0};
 /*----------------------------------------------------------------------------
  * Private Helper Functions
  *----------------------------------------------------------------------------*/
@@ -223,15 +241,11 @@ static dma_channel_t *find_channel(axidma_dev_t dev, int channel_id)
 {
     int i;
     dma_channel_t *dma_chan;
-    printf("Searching for channel ID: %d\n", channel_id);
-    printf("Number of channels: %d\n", dev->num_channels);
 
     for (i = 0; i < dev->num_channels; i++)
     {
         dma_chan = &dev->channels[i];
-        printf("Checking channel %d: ID=%d\n", i, dma_chan->channel_id);
         if (dma_chan->channel_id == channel_id) {
-            printf("Found channel at index %d\n", i);
             return dma_chan;
         }
     }
@@ -260,37 +274,69 @@ static unsigned long dir_to_ioctl(enum axidma_dir dir)
 
 /* Initializes the AXI DMA device, returning a new handle to the
  * axidma_device. */
-struct axidma_dev *axidma_init(const char *__file, const int dev_cnt)
+struct axidma_dev *axidma1_init()
 {
-    assert(!axidma_device[dev_cnt].initialized);
+    assert(!axidma_device1.initialized);
 
     // Open the AXI DMA device
-    axidma_device[dev_cnt].fd = open(__file, O_RDWR|O_EXCL);
-    if (axidma_device[dev_cnt].fd < 0) {
+    axidma_device1.fd = open(AXIDMA_DEV_PATH_1, O_RDWR|O_EXCL);
+    if (axidma_device1.fd < 0) {
         perror("Error opening AXI DMA device");
-        fprintf(stderr, "Expected the AXI DMA device at the path `%s`\n", __file);
+        fprintf(stderr, "Expected the AXI DMA device at the path `%s`\n",
+                AXIDMA_DEV_PATH);
         return NULL;
     }
 
     // Query the AXIDMA device for all of its channels
-    if (probe_channels(&axidma_device[dev_cnt]) < 0) {
-        close(axidma_device[dev_cnt].fd);
+    if (probe_channels(&axidma_device1) < 0) {
+        close(axidma_device1.fd);
         return NULL;
     }
 
     // TODO: Should really check that signal is not already taken
     /* Setup a real-time signal to indicate when transactions have completed,
      * and request the driver to send them to us. */
-    if (setup_dma_callback(&axidma_device[dev_cnt]) < 0) {
-        close(axidma_device[dev_cnt].fd);
+    if (setup_dma_callback(&axidma_device1) < 0) {
+        close(axidma_device1.fd);
         return NULL;
     }
 
     // Return the AXI DMA device to the user
-    axidma_device[dev_cnt].initialized = true;
-    return &axidma_device[dev_cnt];
+    axidma_device1.initialized = true;
+    return &axidma_device1;
 }
 
+struct axidma_dev *axidma0_init()
+{
+    assert(!axidma_device0.initialized);
+
+    // Open the AXI DMA device
+    axidma_device0.fd = open(AXIDMA_DEV_PATH_0, O_RDWR|O_EXCL);
+    if (axidma_device0.fd < 0) {
+        perror("Error opening AXI DMA device");
+        fprintf(stderr, "Expected the AXI DMA device at the path `%s`\n",
+                AXIDMA_DEV_PATH);
+        return NULL;
+    }
+
+    // Query the AXIDMA device for all of its channels
+    if (probe_channels(&axidma_device0) < 0) {
+        close(axidma_device0.fd);
+        return NULL;
+    }
+
+    // TODO: Should really check that signal is not already taken
+    /* Setup a real-time signal to indicate when transactions have completed,
+     * and request the driver to send them to us. */
+    if (setup_dma_callback(&axidma_device0) < 0) {
+        close(axidma_device0.fd);
+        return NULL;
+    }
+
+    // Return the AXI DMA device to the user
+    axidma_device0.initialized = true;
+    return &axidma_device0;
+}
 // Tears down the given AXI DMA device structure
 void axidma_destroy(axidma_dev_t dev)
 {

@@ -8,7 +8,7 @@
 #include "libaxidma.h"
 // 定义常量
 #define NUM_BUFFERS 100         // 缓冲区数量
-#define D_TENDLENGTH 40960      // DMA 传输长度
+#define D_TENDLENGTH 40000      // DMA 传输长度
 #define CNT_LENGTH 1000
 #define BUFFER_SIZE (D_TENDLENGTH*4) // 每个缓冲区大小：240 KB
 
@@ -84,7 +84,5 @@ void process_send_queue(int sock_fd, ring_buffer_t* rb);
 void monitor_and_send(int sock_fd, ring_buffer_t* rb);
 
 void free_ring_buffer(ring_buffer_t* rb,axidma_dev_t dev,size_t buffer_size);
-
-ring_buffer_t rb;
 
 #endif /* QUENU_PROCESS_H */
