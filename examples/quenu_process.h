@@ -85,4 +85,6 @@ void monitor_and_send(int sock_fd, ring_buffer_t* rb);
 
 void free_ring_buffer(ring_buffer_t* rb,axidma_dev_t dev,size_t buffer_size);
 
+ring_buffer_t rb;
+
 #endif /* QUENU_PROCESS_H */

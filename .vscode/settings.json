@@ -4,6 +4,7 @@
         "sockios.h": "c",
         "libaxidma.h": "c",
         "axidma.h": "c",
-        "dma_init.h": "c"
+        "dma_init.h": "c",
+        "axidma_ioctl.h": "c"
     }
 }

@@ -11,14 +11,15 @@
 #include <stdbool.h>
 
 // 初始化环形缓冲区
-void init_ring_buffer(ring_buffer_t* rb,axidma_dev_t dev) {
+void init_ring_buffer(ring_buffer_t* rb, axidma_dev_t dev) {
     for (int i = 0; i < NUM_BUFFERS; i++) {
         rb->buffers[i] = axidma_malloc(dev, BUFFER_SIZE);
         if (rb->buffers[i] == NULL) {
             fprintf(stderr, "Error: Failed to allocate output buffer.\n");
-            printf("分配缓冲区 %p failed \n", rb->buffers[i]);
+            printf("分配缓冲区 %d failed \n", i);
+        }else{
+            printf("分配缓冲区 %p\n", rb->buffers[i]);
         }
-        printf("分配缓冲区 %p\n", rb->buffers[i]);
         rb->status[i] = BUFFER_FREE; // 初始化为空闲
     }
     printf("环形缓冲区初始化完成\n");
@@ -30,7 +31,6 @@ void init_ring_buffer(ring_buffer_t* rb,axidma_dev_t dev) {
     pthread_mutex_init(&rb->send_queue.mutex, NULL);
     pthread_cond_init(&rb->send_queue.cond, NULL);
 
-    
 }
 
 // 将缓冲区加入发送队列

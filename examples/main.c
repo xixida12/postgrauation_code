@@ -36,7 +36,10 @@ static atomic_bool first_trigger = ATOMIC_VAR_INIT(true);
 #define COMMAND_POS 8        // 指令位置（第9个字节）
 static unsigned int rbuffer[MAXLENGTH] = {0};
 
-ring_buffer_t rb;
+extern struct dma_transfer trans[AXIDMA_DEVICE_NUM];
+extern axidma_dev_t axidma_device[AXIDMA_DEVICE_NUM];
+
+extern ring_buffer_t rb;
 
 static sem_t dma_sem;
 static int fd_plint = -1;
@@ -183,7 +186,9 @@ void* dma_trans(void* arg) {
         // 等待中断触发 
         
         // 执行DMA传输
-        fill_buffer(&rb, axidma_dev[0], trans[0]->rx_channel, BUFFER_SIZE);
+        //fill_buffer(&rb, axidma_device[0], trans[0].rx_channel, BUFFER_SIZE);
+
+        axidma_oneway_transfer(axidma_device[0], trans[0].rx_channel, trans[0].rx_buf, 1000*4, true);
         sem_wait(&dma_sem);
 
     }
@@ -241,7 +246,7 @@ void handle_sigint(int sig) {
     //free_ring_buffer(&rb,axidma_dev,D_TENDLENGTH);
     //axidma_stop_transfer(axidma_dev, trans.output_channel);
     close_tcp_client();
-    axidma_destroy(axidma_dev);
+    axidma_destroy(axidma_device[0]);
     //axidma_free(axidma_dev, &trans.output_buf, trans.output_size);
 
     exit(0);  // 正常退出
@@ -253,7 +258,7 @@ int main() {
     tcp_client_init("192.168.31.137", 2020);
     dma_init(1024);
     sleep(1); // 等待初始化完成
-    init_ring_buffer(&rb,axidma_dev[0]);
+    //init_ring_buffer(&rb, axidma_device[0]);
     soft_rst();
     set_length_cnt(D_TENDLENGTH,CNT_LENGTH);
 
