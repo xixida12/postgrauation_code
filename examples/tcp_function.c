@@ -10,7 +10,7 @@
 #include "libaxidma.h"
 #include "dma_init.h"
 
-extern queue_t send_queue;
+
 extern int sock_fd;
 
 // 设置 socket 为非阻塞

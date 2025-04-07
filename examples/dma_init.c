@@ -77,7 +77,7 @@ int dma_init(int input_size)
 
 
 
-        /*axidma_device1 = axidma1_init();
+        axidma_device1 = axidma1_init();
         if (axidma_device1 == NULL) {
             fprintf(stderr, "Failed to initialize the AXI DMA %d device.\n", 1);
             rc = 1;
@@ -88,7 +88,7 @@ int dma_init(int input_size)
         trans1.rx_size = input_size * 4;
         // Map memory regions for the transmit and receive buffers
         trans1.tx_buf = axidma_malloc(axidma_device1, trans1.tx_size);
-        if (trans[1]->tx_buf == NULL) {
+        if (trans1.tx_buf == NULL) {
             perror("Unable to allocate transmit buffer from the AXI DMA device.");
             rc = -1;
             goto destroy_axidma1;
@@ -129,8 +129,8 @@ int dma_init(int input_size)
         trans1.tx_channel = tx_chans[1]->data[0];
         trans1.rx_channel = rx_chans[1]->data[0];
 
-        printf("Axidma%d Using transmit channel %d and receive channel %d.\n", 1, trans[1]->tx_channel, trans[1]->rx_channel);
-*/
+        printf("Axidma%d Using transmit channel %d and receive channel %d.\n", 1, trans1.tx_channel, trans1.rx_channel);
+
         return 0;
 
 free_rx_buf0:
