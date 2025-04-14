@@ -6,7 +6,8 @@
     "axidma.h": "c",
     "dma_init.h": "c",
     "axidma_ioctl.h": "c",
-    "stdint.h": "c"
+    "stdint.h": "c",
+    "func_control.h": "c"
   },
   "C_Cpp_Runner.cCompilerPath": "gcc",
   "C_Cpp_Runner.cppCompilerPath": "g++",
