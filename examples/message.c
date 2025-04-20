@@ -32,6 +32,7 @@
 #define RECONNECT_DELAY 5    // 重连延迟时间（秒）
 
 typedef struct {
+    char is_open;    // 是否打开
     char channel_select;    // 通道选择
     char samping_mode;      // 采样模式
     unsigned int trigger_cnt; // 触发采集点数
@@ -41,7 +42,7 @@ typedef struct {
     unsigned int P_trigger;  // 触发脉宽
 } param_pause_t;
 
-param_pause_t param_reload = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+param_pause_t param_reload = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
 // 声明外部变量
 extern int sock_fd;
@@ -134,41 +135,53 @@ void* message(void* arg) {
     
             // 处理指令
             switch(command) {
-                case 0x00:
+                case 0x00: //开关指令，第九位0或1表示关或开
+                    param_reload.is_open = recv_buf[9];
+                    if(param_reload.is_open == 0x00){
+                        printf("Operation: Trans Stop\n");
+                    }
+                    else if(param_reload.is_open == 0x01){
+                        printf("Operation: Trans Start\n");
+                    }
                     //set_end_flag();
-                    printf("Operation: Trans Stop\n");
                     break;
                 case 0x01:
-                    //set_begin_flag();
-                    printf("Operation: Trans Start\n");
-                    break;
-                case 0x02:
                     param_reload.channel_select = recv_buf[10];
                     set_channel(param_reload.channel_select);
                     printf("Operation: Channel Select %d\n", param_reload.channel_select);
+
+                    param_reload.samping_mode = recv_buf[11];
+                    //set_samping_mode(param_reload.samping_mode);
+                    if(param_reload.samping_mode == 0x00){ //连续模式，设置采样频率
+                        param_reload.T_sampling = ((unsigned int)recv_buf[19]) | 
+                                                ((unsigned int)recv_buf[18] << 8) | 
+                                                ((unsigned int)recv_buf[17] << 16) | 
+                                                ((unsigned int)recv_buf[16] << 24);  
+                        printf("Operation: Sampling Time %d\n", param_reload.T_sampling);
+                    }else if(param_reload.samping_mode == 0x01){ //外触发模式，设置触发点数
+                        param_reload.trigger_cnt = ((unsigned int)recv_buf[15]) | 
+                                                ((unsigned int)recv_buf[14] << 8) | 
+                                                ((unsigned int)recv_buf[13] << 16) | 
+                                                ((unsigned int)recv_buf[12] << 24);  
+                        printf("Operation: Trigger Count %d\n", param_reload.trigger_cnt);
+                    } else if(param_reload.samping_mode == 0x02){ //内触发模式，设置触发点数，频率，脉宽
+                        param_reload.trigger_cnt = ((unsigned int)recv_buf[15]) | 
+                                                ((unsigned int)recv_buf[14] << 8) | 
+                                                ((unsigned int)recv_buf[13] << 16) | 
+                                                ((unsigned int)recv_buf[12] << 24);  
+                        param_reload.T_trigger = ((unsigned int)recv_buf[23]) | 
+                                                ((unsigned int)recv_buf[22] << 8) | 
+                                                ((unsigned int)recv_buf[21] << 16) | 
+                                                ((unsigned int)recv_buf[20] << 24);
+                        param_reload.P_trigger = ((unsigned int)recv_buf[27]) | 
+                                                ((unsigned int)recv_buf[26] << 8) | 
+                                                ((unsigned int)recv_buf[25] << 16) | 
+                                                ((unsigned int)recv_buf[24] << 24);  
+                        printf("Operation: Trigger Count %d, Trigger Time %d, Trigger Pulse %d\n", 
+                               param_reload.trigger_cnt, param_reload.T_trigger, param_reload.P_trigger);
+                    } 
                     break;
                 case 0x03:
-                    param_reload.samping_mode = recv_buf[11];
-                    param_reload.trigger_cnt = ((unsigned int)recv_buf[15]) | 
-                                              ((unsigned int)recv_buf[14] << 8) | 
-                                              ((unsigned int)recv_buf[13] << 16) | 
-                                              ((unsigned int)recv_buf[12] << 24);  
-
-                    param_reload.T_sampling = ((unsigned int)recv_buf[19]) | 
-                                              ((unsigned int)recv_buf[18] << 8) | 
-                                              ((unsigned int)recv_buf[17] << 16) | 
-                                              ((unsigned int)recv_buf[16] << 24);  
-                    set_samping_mode(param_reload.samping_mode);
-                    if(param_reload.samping_mode == 0x00){
-                        set_T_sampling(param_reload.T_sampling);
-                    }
-                    else if(param_reload.samping_mode == 0x01){
-                        set_trigger_cnt(param_reload.trigger_cnt);
-                    }
-                    printf("Operation: Sampling Mode %d, Trigger Count %d, Sampling Time %d\n", 
-                           param_reload.samping_mode, param_reload.trigger_cnt, param_reload.T_sampling);
-                    break;
-                case 0x04:
                     param_reload.T_trigger = ((unsigned int)recv_buf[23]) | 
                                               ((unsigned int)recv_buf[22] << 8) | 
                                               ((unsigned int)recv_buf[21] << 16) | 
