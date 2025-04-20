@@ -16,7 +16,7 @@ void set_config(){
     write_to_address(XPAR_BRAM_0_BASEADDR,tem_0);
 }
 
-//set_trigger_cnt
+//设置触发模式下，触发采集点数
 int set_trigger_cnt(int trigger_cnt){
 
     write_to_address(XPAR_BRAM_0_BASEADDR+4,trigger_cnt); //trigger_cnt
@@ -30,7 +30,7 @@ int set_trigger_cnt(int trigger_cnt){
 }
 
 
-//set_T_sampling
+//设置连续采集模式下，采样频率
 int set_T_sampling(int T_sampling){
 
     write_to_address(XPAR_BRAM_0_BASEADDR + 8,T_sampling); //T_sampling
@@ -43,7 +43,7 @@ int set_T_sampling(int T_sampling){
     return 0;
 }
 
-//set_trigger_out
+//设置输出触发信号频率，脉宽
 int set_trigger_out(int T_trigger, int P_trigger){
     int T_trigger_out = 125000000 / T_trigger;
     int P_trigger_out = P_trigger / 8;
@@ -65,7 +65,7 @@ int set_trigger_out(int T_trigger, int P_trigger){
 }
 
 //set_channel
-int set_channel(int channel){
+int set_channel(char channel){
     int tem;
     tem = read_from_address(XPAR_BRAM_0_BASEADDR);
     switch (channel) {
@@ -89,15 +89,15 @@ int set_channel(int channel){
 }
 
 //set_samping_mode
-int set_samping_mode(int samping_mode){
+int set_samping_mode(char samping_mode){
     int tem;
     tem = read_from_address(XPAR_BRAM_0_BASEADDR);
     switch (samping_mode) {
         case 0:
-            tem = tem & (~0x20);; //  channel A
+            tem = tem & (~0x20);; //  连续采集
             break;
         case 1:
-            tem = tem | 0x20; // channel B
+            tem = tem | 0x20; // 触发采集
             break;
         default:
             printf("Invalid channel\n");

@@ -27,8 +27,9 @@ EXAMPLES_OUTPUT_EXECUTABLES = $(addprefix $(OUTPUT_DIR)/,$(EXAMPLES_TARGETS))
 
 # The local helper function files used across the example programs.
 UTIL_DIR = $(EXAMPLES_DIR)
-UTIL_FILES = util.c quenu_process.c tcp_function.c dma_init.c func_control.c
-UTIL = $(addprefix $(UTIL_DIR)/,$(UTIL_FILES))
+# 使用通配符自动包含所有.c文件，但排除main.c
+UTIL_FILES = $(filter-out main.c, $(wildcard $(UTIL_DIR)/*.c))
+UTIL = $(UTIL_FILES)
 
 # The compiler flags used to compile the examples
 EXAMPLES_CFLAGS = $(GLOBAL_CFLAGS) -lpthread
