@@ -7,8 +7,8 @@
 #include <stddef.h>
 #include "libaxidma.h"
 // 定义常量
-#define NUM_BUFFERS 100         // 缓冲区数量
-#define D_TENDLENGTH 40000      // DMA 传输长度
+#define NUM_BUFFERS 130         // 缓冲区数量
+#define D_TENDLENGTH 48000      // DMA 传输长度
 #define CNT_LENGTH 1000
 #define BUFFER_SIZE (D_TENDLENGTH*4) // 每个缓冲区大小：240 KB
 

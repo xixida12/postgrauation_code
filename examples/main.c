@@ -44,9 +44,9 @@ struct timespec start_time, end_time;
 // 消费者线程函数
 void* consumer(void* arg) {
 
-    /*struct sched_param param = {.sched_priority = sched_get_priority_max(SCHED_FIFO)};
+    struct sched_param param = {.sched_priority = sched_get_priority_max(SCHED_FIFO)};
     pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
-    mlockall(MCL_CURRENT | MCL_FUTURE);*/
+    mlockall(MCL_CURRENT | MCL_FUTURE);
     
     while(1){
         monitor_and_send(sock_fd,&global_queue);
@@ -102,7 +102,7 @@ void* dma_trans0(void* arg) {
     pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
     mlockall(MCL_CURRENT | MCL_FUTURE);
     
-    while (0) {
+    while (1) {
 
         // 等待中断触发 
         sem_wait(&dma_sem0);
@@ -120,7 +120,7 @@ void* dma_trans1(void* arg) {
     pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
     mlockall(MCL_CURRENT | MCL_FUTURE);
     
-    while (0) {
+    while (1) {
 
         // 等待中断触发 
         sem_wait(&dma_sem1);
@@ -188,9 +188,7 @@ int main() {
     init_ring_buffer(&rb0, axidma_device0, &global_queue);
 
     init_ring_buffer(&rb1, axidma_device1, &global_queue);
-    soft_rst();
-    set_trigger_cnt(CNT_LENGTH);
-
+    set_reset();
     if ((fd_plint0 = open("/dev/plint", O_RDONLY)) < 0) {
         perror("open /dev/plint");
         pthread_exit(NULL);
@@ -217,17 +215,17 @@ int main() {
 
 
     // 创建线程 
-    //pthread_create(&d_irq0_thread, NULL, irq_thread0, NULL);
-    //pthread_create(&d_irq1_thread, NULL, irq_thread1, NULL);
-    //pthread_create(&dma_trans0_thread, NULL, dma_trans0, NULL);
-    //pthread_create(&dma_trans1_thread, NULL, dma_trans1, NULL);
-    //pthread_create(&consumer_thread, NULL, consumer, NULL);
+    pthread_create(&d_irq0_thread, NULL, irq_thread0, NULL);
+    pthread_create(&d_irq1_thread, NULL, irq_thread1, NULL);
+    pthread_create(&dma_trans0_thread, NULL, dma_trans0, NULL);
+    pthread_create(&dma_trans1_thread, NULL, dma_trans1, NULL);
+    pthread_create(&consumer_thread, NULL, consumer, NULL);
     pthread_create(&message_thread, NULL, message, NULL);
     pthread_create(&monitor_thread, NULL, tcp_monitor_thread, NULL);
 
     //pthread_create(&dma_trans_thread, NULL, dma_trans, NULL);
 
-    /*cpu_set_t cpuset1;
+    cpu_set_t cpuset1;
     CPU_ZERO(&cpuset1);
     CPU_SET(0, &cpuset1);
     pthread_attr_setaffinity_np(dma_trans0_thread, sizeof(cpu_set_t), &cpuset1);
@@ -243,7 +241,7 @@ int main() {
     pthread_join(consumer_thread, NULL);
     pthread_join(message_thread, NULL);
     pthread_join(dma_trans0_thread, NULL);
-    pthread_join(dma_trans1_thread, NULL);*/
+    pthread_join(dma_trans1_thread, NULL);
     pthread_join(message_thread, NULL);
      pthread_join(monitor_thread, NULL);
 

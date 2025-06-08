@@ -3,137 +3,90 @@
 #include <string.h>
 
 #include "libaxidma.h"          // Local definitions
+#include "func_control.h"
+//reset
+void set_reset(){
+    write_to_address(XPAR_BRAM_0_BASEADDR,0);
+    usleep(1);
+    write_to_address(XPAR_BRAM_0_BASEADDR,1);
+    usleep(1);
+    write_to_address(XPAR_BRAM_0_BASEADDR,0);
+}
+
+//collect_on
+void set_collect_on(int is_collect){
+    write_to_address(XPAR_BRAM_0_BASEADDR+4, is_collect);
+}
+
 
 //reload 
-void set_config(){
-    int tem = read_from_address(XPAR_BRAM_0_BASEADDR);
-    int tem_1 = tem | 0x4;
-    int tem_0 = tem & (~0x4);
-    write_to_address(XPAR_BRAM_0_BASEADDR,tem_0); //reload
+void set_reload(){
+    write_to_address(XPAR_BRAM_0_BASEADDR+8,0); 
     usleep(1);
-    write_to_address(XPAR_BRAM_0_BASEADDR,tem_1);
+    write_to_address(XPAR_BRAM_0_BASEADDR+8,1);
     usleep(1);
-    write_to_address(XPAR_BRAM_0_BASEADDR,tem_0);
-}
-
-//设置触发模式下，触发采集点数
-int set_trigger_cnt(int trigger_cnt){
-
-    write_to_address(XPAR_BRAM_0_BASEADDR+4,trigger_cnt); //trigger_cnt
-    set_config();
-    int tem = read_from_address(XPAR_BRAM_0_BASEADDR+4);
-    if (tem != trigger_cnt) {
-        printf("set_trigger_cnt error\n");
-        return -1;
-    }
-    return 0;
-}
-
-
-//设置连续采集模式下，采样频率
-int set_T_sampling(int T_sampling){
-
-    write_to_address(XPAR_BRAM_0_BASEADDR + 8,T_sampling); //T_sampling
-    set_config();
-    int tem = read_from_address(XPAR_BRAM_0_BASEADDR + 8);
-    if (tem != T_sampling) {
-        printf("set_T_sampling error\n");
-        return -1;
-    }
-    return 0;
-}
-
-//设置输出触发信号频率，脉宽
-int set_trigger_out(int T_trigger, int P_trigger){
-    int T_trigger_out = 125000000 / T_trigger;
-    int P_trigger_out = P_trigger / 8;
-    write_to_address(XPAR_BRAM_0_BASEADDR + 12, T_trigger_out); //T_sampling
-    write_to_address(XPAR_BRAM_0_BASEADDR + 16, P_trigger_out); //T_sampling
-    set_config();
-    int tem = read_from_address(XPAR_BRAM_0_BASEADDR + 12);
-    if (tem != T_trigger_out) {
-        printf("set_T_trigger error\n");
-        return -1;
-    }
-    tem = read_from_address(XPAR_BRAM_0_BASEADDR + 16);
-    if (tem != P_trigger_out) {
-        printf("set_P_trigger error\n");
-        return -1;
-    }
-
-    return 0;
+    write_to_address(XPAR_BRAM_0_BASEADDR+8,0);
 }
 
 //set_channel
-int set_channel(char channel){
-    int tem;
-    tem = read_from_address(XPAR_BRAM_0_BASEADDR);
-    switch (channel) {
-        case 0:
-            tem = tem | 0x8; //  channel A
-            break;
-        case 1:
-            tem = tem | 0x10; // channel B
-            break;
-        case 2:
-            tem = tem | 0x18; // channel A and B
-            break;
-        default:
-            printf("Invalid channel\n");
-            return -1;
-    }
+void set_channel(int channel){
+    write_to_address(XPAR_BRAM_0_BASEADDR+12, channel);
+    set_reload();
+}
 
-    write_to_address(XPAR_BRAM_0_BASEADDR, tem);
-    set_config();
-    return 0;
+//set_siganl_source
+void set_siganl_source(int siganl_source){
+    write_to_address(XPAR_BRAM_0_BASEADDR+16, siganl_source);
+    set_reload();
 }
 
 //set_samping_mode
-int set_samping_mode(char samping_mode){
-    int tem;
-    tem = read_from_address(XPAR_BRAM_0_BASEADDR);
-    switch (samping_mode) {
-        case 0:
-            tem = tem & (~0x20);; //  连续采集
-            break;
-        case 1:
-            tem = tem | 0x20; // 触发采集
-            break;
-        default:
-            printf("Invalid channel\n");
-            return -1;
-    }
-
-    write_to_address(XPAR_BRAM_0_BASEADDR, tem);
-    set_config();
-    return 0;
+void set_samping_mode(int samping_mode){
+    write_to_address(XPAR_BRAM_0_BASEADDR+20, samping_mode);
+    set_reload();
 }
 
-void soft_rst(){
-    write_to_address(XPAR_BRAM_0_BASEADDR,0x0); 
-    usleep(1);
-    write_to_address(XPAR_BRAM_0_BASEADDR,0x1);
-    usleep(1);
-    write_to_address(XPAR_BRAM_0_BASEADDR,0x0); 
+//set_T_sampling
+void set_T_sampling(int T_sampling){
+    write_to_address(XPAR_BRAM_0_BASEADDR+24, 125000000 / T_sampling);
+    set_reload();
 }
 
-void set_begin_flag(){
-
-    soft_rst();
-    usleep(10);
-    int tem = read_from_address(XPAR_BRAM_0_BASEADDR);
-    int tem_1 = tem | 0x2;
-    int tem_0 = tem & (~0x2);
-    write_to_address(XPAR_BRAM_0_BASEADDR,tem_0); 
-    usleep(1);
-    write_to_address(XPAR_BRAM_0_BASEADDR,tem_1);
+//set_trigger_cnt
+void set_trigger_cnt(int trigger_cnt){
+    write_to_address(XPAR_BRAM_0_BASEADDR+28, trigger_cnt);
+    set_reload();
 }
 
-void set_end_flag(){
-    int tem = read_from_address(XPAR_BRAM_0_BASEADDR);
-    int tem_1 = tem | 0x2;
-    int tem_0 = tem & (~0x2);
-    write_to_address(XPAR_BRAM_0_BASEADDR,tem_0);
+//set_internal_trigger
+void set_internal_trigger(int internal_freq, int internal_pw){
+    write_to_address(XPAR_BRAM_0_BASEADDR+32, internal_freq);
+    write_to_address(XPAR_BRAM_0_BASEADDR+36, internal_pw);
+    set_reload();
+}
+
+//set_output
+void set_output(int is_output){
+    write_to_address(XPAR_BRAM_0_BASEADDR+40, is_output);
+    set_reload();
+}
+
+//set_output_reload
+void set_output_reload(){
+    write_to_address(XPAR_BRAM_0_BASEADDR+44,0);
+    usleep(1);
+    write_to_address(XPAR_BRAM_0_BASEADDR+44,1);
+    usleep(1);
+    write_to_address(XPAR_BRAM_0_BASEADDR+44,0);
+}
+
+//设置输出触发信号频率，脉宽
+void set_trigger_out(int T_trigger, int P_trigger){
+    int T_trigger_out = 125000000 / T_trigger;
+    int P_trigger_out = P_trigger / 8;
+    write_to_address(XPAR_BRAM_0_BASEADDR + 48, T_trigger_out); //T_sampling
+    write_to_address(XPAR_BRAM_0_BASEADDR + 52, P_trigger_out); //T_sampling
+    set_output_reload();
 }
 
 

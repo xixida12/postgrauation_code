@@ -20,7 +20,7 @@
 // The number of axidma devices
 #define AXIDMA_DEVICE_NUM           2
 
-#define XPAR_BRAM_0_BASEADDR   0x43c00000
+
 #define DMA_0_BASEADDR   0x40400000
 //off_t map_base0 = XPAR_BRAM_0_BASEADDR;
 //off_t map_base1;

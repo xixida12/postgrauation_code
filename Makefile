@@ -47,6 +47,7 @@ docs: library_docs
 include library/library.mk
 include driver/driver.mk
 include examples/examples.mk
+#include test/test.mk
 
 # Make the specified output directory, if it doesn't exist
 $(OUTPUT_DIR):
