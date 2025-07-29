@@ -81,11 +81,13 @@ void set_output_reload(){
 }
 
 //设置输出触发信号频率，脉宽
-void set_trigger_out(int T_trigger, int P_trigger){
+void set_trigger_out(int T_trigger, int P_trigger, int Delay_trigger){
     int T_trigger_out = 125000000 / T_trigger;
     int P_trigger_out = P_trigger / 8;
+    int Delay_trigger_out = Delay_trigger / 8;
     write_to_address(XPAR_BRAM_0_BASEADDR + 48, T_trigger_out); //T_sampling
     write_to_address(XPAR_BRAM_0_BASEADDR + 52, P_trigger_out); //T_sampling
+    write_to_address(XPAR_BRAM_0_BASEADDR + 56, Delay_trigger_out); //T_sampling
     set_output_reload();
 }
 

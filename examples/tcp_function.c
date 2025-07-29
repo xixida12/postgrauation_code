@@ -73,7 +73,7 @@ int tcp_client_init(char *addr, short port) {
 
     set_socket_nonblocking(sock_fd);
     // 设置发送缓冲区大小为4MB（类型修正为int）
-    sndbuf_size = 4 * 1024 * 1024;
+    sndbuf_size = 324000;
     if (setsockopt(sock_fd, SOL_SOCKET, SO_SNDBUF, &sndbuf_size, sizeof(sndbuf_size)) < 0) {
         perror("设置发送缓冲区失败");
         close(sock_fd);

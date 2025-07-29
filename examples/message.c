@@ -40,6 +40,7 @@ typedef struct {
     unsigned int is_trigger;    // 是否输出触发信号
     unsigned int T_trigger;  // 触发时间
     unsigned int P_trigger;  // 触发脉宽
+    unsigned int Delay_trigger;  // 触发延迟
 } param_pause_t;
 
 param_pause_t param_reload = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
@@ -196,12 +197,16 @@ void* message(void* arg) {
                                               ((unsigned int)recv_buf[26] << 8) | 
                                               ((unsigned int)recv_buf[25] << 16) | 
                                               ((unsigned int)recv_buf[24] << 24);  
+                    param_reload.Delay_trigger = ((unsigned int)recv_buf[32]) | 
+                                              ((unsigned int)recv_buf[31] << 8) | 
+                                              ((unsigned int)recv_buf[30] << 16) | 
+                                              ((unsigned int)recv_buf[29] << 24);  
                     param_reload.is_trigger = (unsigned int)recv_buf[28];
                     set_output(param_reload.is_trigger);
                     printf("Operation: Output %s\n", param_reload.is_trigger ? "Start" : "Stop");
-                    set_trigger_out(param_reload.T_trigger, param_reload.P_trigger);
-                    printf("Operation: Trigger Time %d, Trigger Pulse %d\n", 
-                           param_reload.T_trigger, param_reload.P_trigger);
+                    set_trigger_out(param_reload.T_trigger, param_reload.P_trigger, param_reload.Delay_trigger);
+                    printf("Operation: Trigger Time %d, Trigger Pulse %d, Trigger Delay %d\n", 
+                           param_reload.T_trigger, param_reload.P_trigger, param_reload.Delay_trigger);
                     break;
                 default:
                     printf("Operation: Unknown Command (0x%02X)\n", command);

@@ -20,7 +20,7 @@ void set_trigger_cnt(int trigger_cnt);
 void set_internal_trigger(int internal_freq, int internal_pw);
 void set_output(int is_output);
 void set_output_reload();
-void set_trigger_out(int T_trigger, int P_trigger);
+void set_trigger_out(int T_trigger, int P_trigger, int Delay_trigger);
 
 
 #ifdef __cplusplus
