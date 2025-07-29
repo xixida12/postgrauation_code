@@ -24,8 +24,7 @@ void init_ring_buffer(ring_buffer_t *rb, axidma_dev_t dev, shared_send_queue_t *
     rb->buffer_size = BUFFER_SIZE;
     rb->queue = queue;
     rb->head = 0;
-    rb->free_count = NUM_BUFFERS; // NUM_BUFFERS设为4
-
+    rb->free_count = NUM_BUFFERS; // 环形缓冲区个数
     for (int i = 0; i < NUM_BUFFERS; i++) {
         rb->buffers[i] = axidma_malloc(dev, BUFFER_SIZE);
         if (rb->buffers[i] == NULL) {
@@ -35,7 +34,7 @@ void init_ring_buffer(ring_buffer_t *rb, axidma_dev_t dev, shared_send_queue_t *
         rb->status[i] = BUFFER_FREE;
         //printf("设备 %p 缓冲区%d分配成功 @ %p\n", dev, i, rb->buffers[i]);
     }
-    printf("设备 %p 缓冲区分配成功 @ %p\n", dev, rb->buffers[99]);
+    printf("设备 %p 缓冲区分配成功 @ %p\n", dev, rb->buffers[NUM_BUFFERS]);
 }
 
 // 将缓冲区加入共享队列

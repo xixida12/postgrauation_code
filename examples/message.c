@@ -36,11 +36,12 @@ typedef struct {
     unsigned int channel_select;    // 通道选择
     unsigned int samping_mode;      // 采样模式
     unsigned int trigger_cnt; // 触发采集点数
+    unsigned int trigger_window; // 触发窗口
     unsigned int T_sampling; // 采样频率
     unsigned int is_trigger;    // 是否输出触发信号
-    unsigned int T_trigger;  // 触发时间
-    unsigned int P_trigger;  // 触发脉宽
-    unsigned int Delay_trigger;  // 触发延迟
+    unsigned int T_trigger;  // 周期
+    unsigned int P_trigger;  // 脉宽
+    unsigned int Delay_trigger;  // 延迟
 } param_pause_t;
 
 param_pause_t param_reload = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
@@ -148,22 +149,29 @@ void* message(void* arg) {
                     printf("Operation: Channel Select %d\n", param_reload.channel_select);
 
                     param_reload.samping_mode = (unsigned int)recv_buf[11];
-                    set_samping_mode(param_reload.samping_mode);
+                    //set_samping_mode(param_reload.samping_mode);
                     if(param_reload.samping_mode == 0x00){ //连续模式，设置采样频率
                         param_reload.T_sampling = ((unsigned int)recv_buf[19]) | 
                                                 ((unsigned int)recv_buf[18] << 8) | 
                                                 ((unsigned int)recv_buf[17] << 16) | 
                                                 ((unsigned int)recv_buf[16] << 24); 
                         set_T_sampling(param_reload.T_sampling);
+                        set_samping_mode(0x00);
                         printf("连续模式\n");
                         printf("Operation: Sampling Time %d\n", param_reload.T_sampling);
                     }else if(param_reload.samping_mode == 0x01){ //外触发模式，设置触发点数
                         param_reload.trigger_cnt = ((unsigned int)recv_buf[15]) | 
                                                 ((unsigned int)recv_buf[14] << 8) | 
                                                 ((unsigned int)recv_buf[13] << 16) | 
-                                                ((unsigned int)recv_buf[12] << 24);  
+                                                ((unsigned int)recv_buf[12] << 24); 
+                        param_reload.trigger_window =((unsigned int)recv_buf[19]) | 
+                                                ((unsigned int)recv_buf[18] << 8) | 
+                                                ((unsigned int)recv_buf[17] << 16) | 
+                                                ((unsigned int)recv_buf[16] << 24);  
                         set_trigger_cnt(param_reload.trigger_cnt);
+                        set_trigger_window(param_reload.trigger_window);
                         set_siganl_source(0x01);
+                        set_samping_mode(0x01);
                         printf("外触发模式\n");
                         printf("Operation: Trigger Count %d\n", param_reload.trigger_cnt);
                         
@@ -180,19 +188,23 @@ void* message(void* arg) {
                                                 ((unsigned int)recv_buf[26] << 8) | 
                                                 ((unsigned int)recv_buf[25] << 16) | 
                                                 ((unsigned int)recv_buf[24] << 24); 
+                        param_reload.Delay_trigger = ((unsigned int)recv_buf[32]) | 
+                                                ((unsigned int)recv_buf[31] << 8) | 
+                                                ((unsigned int)recv_buf[30] << 16) | 
+                                                ((unsigned int)recv_buf[29] << 24);
                         set_samping_mode(0x01); 
                         set_trigger_cnt(param_reload.trigger_cnt);
+                        set_internal_trigger(param_reload.T_trigger, param_reload.P_trigger, param_reload.Delay_trigger);
                         set_siganl_source(0x00);
                         printf("内触发模式\n");
                         printf("Operation: Trigger Count %d\n", param_reload.trigger_cnt);
                     } 
                     break;
-                case 0x02:
+                case 0x02://设置输出信号参数，输出脉冲周期，脉宽，延时
                     param_reload.T_trigger = ((unsigned int)recv_buf[23]) | 
                                               ((unsigned int)recv_buf[22] << 8) | 
                                               ((unsigned int)recv_buf[21] << 16) | 
                                               ((unsigned int)recv_buf[20] << 24);  
-
                     param_reload.P_trigger = ((unsigned int)recv_buf[27]) | 
                                               ((unsigned int)recv_buf[26] << 8) | 
                                               ((unsigned int)recv_buf[25] << 16) | 

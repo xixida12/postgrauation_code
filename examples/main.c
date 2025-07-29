@@ -41,7 +41,7 @@ int sock_fd;
 read_data_t read_data;
 struct timespec start_time, end_time;
 
-// 消费者线程函数
+// TCP上发线程函数
 void* consumer(void* arg) {
 
     struct sched_param param = {.sched_priority = sched_get_priority_max(SCHED_FIFO)};
@@ -54,47 +54,6 @@ void* consumer(void* arg) {
     }
     return NULL;
 }
-
-void* dma_trans(void* arg) {
-    struct timespec next_cycle;
-    int ret,flag1;
-    struct timespec next_time;
-
-    // 设置线程属性
-    struct sched_param param = {.sched_priority = sched_get_priority_max(SCHED_FIFO)};
-    pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
-    mlockall(MCL_CURRENT | MCL_FUTURE);
- 
-    // 初始化定时基准
-    clock_gettime(CLOCK_MONOTONIC, &next_time);
-    next_time.tv_nsec += CYCLE_INTERVAL_NS;
-
-    while (1) {
-        // 计算下次触发时间
-        next_time.tv_nsec += CYCLE_INTERVAL_NS;
-        if (next_time.tv_nsec >= 1e9) {
-            next_time.tv_sec += 1;
-            next_time.tv_nsec -= 1e9;
-        }
-
-        // 执行DMA传输
-        //ret = axidma_oneway_transfer(axidma_dev, trans.output_channel,dma_buffers[active_buf], D_TENDLENGTH * 4, true);
-        fill_buffer(&rb0,axidma_device0, trans0.rx_channel);
-        /*if (ret == 0) {
-            // 立即切换缓冲区（关键操作）
-            enqueue_data(&send_queue, dma_buffers[active_buf], D_TENDLENGTH * 4);
-            active_buf = 1 - active_buf;
-        } else {
-            axidma_stop_transfer(axidma_dev, trans.output_channel);
-        }*/
-
-        // 精确等待到下一个周期
-        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next_time, NULL);
-    }
-   
-    return NULL;
-}
-
 
 void* dma_trans0(void* arg) {
     int flag1;
@@ -181,13 +140,13 @@ int main() {
 
     signal(SIGINT, handle_signal);
     tcp_client_init("192.168.31.137", 2020);
-    //tcp_connection_monitor();  // 启动TCP连接监控
+    tcp_connection_monitor();  // 启动TCP连接监控
     dma_init(1024*1024);
     sleep(1); // 等待初始化完成
     init_shared_queue(&global_queue);
     init_ring_buffer(&rb0, axidma_device0, &global_queue);
-
     init_ring_buffer(&rb1, axidma_device1, &global_queue);
+    
     set_reset();
     if ((fd_plint0 = open("/dev/plint", O_RDONLY)) < 0) {
         perror("open /dev/plint");
@@ -243,7 +202,7 @@ int main() {
     pthread_join(dma_trans0_thread, NULL);
     pthread_join(dma_trans1_thread, NULL);
     pthread_join(message_thread, NULL);
-     pthread_join(monitor_thread, NULL);
+    pthread_join(monitor_thread, NULL);
 
     return 0;
 }
