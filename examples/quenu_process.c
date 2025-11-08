@@ -34,7 +34,7 @@ void init_ring_buffer(ring_buffer_t *rb, axidma_dev_t dev, shared_send_queue_t *
         rb->status[i] = BUFFER_FREE;
         //printf("设备 %p 缓冲区%d分配成功 @ %p\n", dev, i, rb->buffers[i]);
     }
-    printf("设备 %p 缓冲区分配成功 @ %p\n", dev, rb->buffers[NUM_BUFFERS]);
+    printf("设备 %p 缓冲区分配成功 \n");
 }
 
 // 将缓冲区加入共享队列

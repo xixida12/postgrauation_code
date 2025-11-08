@@ -173,7 +173,8 @@ void* message(void* arg) {
                         set_siganl_source(0x01);
                         set_samping_mode(0x01);
                         printf("外触发模式\n");
-                        printf("Operation: Trigger Count %d\n", param_reload.trigger_cnt);
+                        printf("Operation: Trigger Count %d, Trigger Window %d\n", 
+                               param_reload.trigger_cnt, param_reload.trigger_window);
                         
                     } else if(param_reload.samping_mode == 0x02){ //内触发模式，设置触发点数，频率，脉宽
                         param_reload.trigger_cnt = ((unsigned int)recv_buf[15]) | 
@@ -197,7 +198,9 @@ void* message(void* arg) {
                         set_internal_trigger(param_reload.T_trigger, param_reload.P_trigger, param_reload.Delay_trigger);
                         set_siganl_source(0x00);
                         printf("内触发模式\n");
-                        printf("Operation: Trigger Count %d\n", param_reload.trigger_cnt);
+                        printf("Operation: Trigger Count %d, Trigger Time %d, Trigger Pulse %d, Trigger Delay %d\n", 
+                               param_reload.trigger_cnt, param_reload.T_trigger, 
+                               param_reload.P_trigger, param_reload.Delay_trigger);
                     } 
                     break;
                 case 0x02://设置输出信号参数，输出脉冲周期，脉宽，延时

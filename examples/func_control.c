@@ -70,7 +70,7 @@ void set_internal_trigger(int T_trigger, int P_trigger, int Delay_trigger){
     int P_trigger_out = P_trigger / 8;
     int Delay_trigger_out = Delay_trigger / 8;
     write_to_address(XPAR_BRAM_0_BASEADDR + 32, T_trigger_out); 
-    write_to_address(XPAR_BRAM_0_BASEADDR + 52, P_trigger_out); 
+    write_to_address(XPAR_BRAM_0_BASEADDR + 36, P_trigger_out); 
     write_to_address(XPAR_BRAM_0_BASEADDR + 60, Delay_trigger_out); 
     set_reload();
 }

@@ -32,7 +32,7 @@ ARCH = arm
 # compile the driver against. If unspecified, the system default
 # `/lib/modules/$(uname -r)/build` is used. If CROSS_COMPILE is defined, then
 # this variable must also be defined. This path can be absolute, or relative.
-KBUILD_DIR = /home/lzg/petalinux_worstation/2018/ila_test/build/tmp/work/plnx_zynq7-xilinx-linux-gnueabi/linux-xlnx/4.14-xilinx-v2018.3+git999-r0/linux-xlnx-4.14-xilinx-v2018.3+git999
+KBUILD_DIR = /home/lzg/petalinux_worstation/2018/make_myself/build/tmp/work/plnx_zynq7-xilinx-linux-gnueabi/linux-xlnx/4.14-xilinx-v2018.3+git999-r0/linux-xlnx-4.14-xilinx-v2018.3+git999
 
 # The path to the output directory, where all of the compiled files, the
 # driver's kernel object, the example executables, and the AXI DMA shared

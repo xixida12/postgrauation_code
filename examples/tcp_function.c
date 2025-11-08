@@ -110,10 +110,10 @@ int tcp_reconnect(void) {
                server_ip, server_port, attempts + 1, MAX_RECONNECT_ATTEMPTS);
         
         // 关闭旧连接
-        if (sock_fd >= 0) {
+        /*if (sock_fd >= 0) {
             close(sock_fd);
             sock_fd = -1;
-        }
+        }*/
         
         // 尝试重新连接
         if (tcp_client_init(server_ip, server_port) == 0) {
