@@ -94,7 +94,7 @@ int tcp_client_init(char *addr, short port) {
     getsockopt(sock_fd, SOL_SOCKET, SO_SNDBUF, &sndbuf_size, &optlen);
     printf("Final发送缓冲区大小: %d 字节\n", sndbuf_size);
 
-    printf("Connected to server (IP: %s, Port: %d).\n", addr, port);
+    printf("123Connected to server (IP: %s, Port: %d).\n", addr, port);
     atomic_store(&tcp_connected, true);
     return 0;
 }
@@ -106,7 +106,7 @@ int tcp_reconnect(void) {
     int attempts = 0;
     
     while (attempts < MAX_RECONNECT_ATTEMPTS) {
-        printf("尝试重新连接到服务器 %s:%d (尝试 %d/%d)...\n", 
+        printf("尝试重新连接到服务器 %s:%d (%d/%d)...\n", 
                server_ip, server_port, attempts + 1, MAX_RECONNECT_ATTEMPTS);
         
         // 关闭旧连接
@@ -118,6 +118,7 @@ int tcp_reconnect(void) {
         // 尝试重新连接
         if (tcp_client_init(server_ip, server_port) == 0) {
             printf("成功重新连接到服务器\n");
+            send(sock_fd, "RECONNECT", strlen("RECONNECT"), 0); // 发送重连通知
             return 0;  // 连接成功
         }
         
@@ -132,6 +133,15 @@ int tcp_reconnect(void) {
     return -1;  // 连接失败
 }
 
+void close_tcp_client_temp() {
+    if (sock_fd >= 0) {
+        //close(sock_fd);
+        sock_fd = -1;
+    }
+    atomic_store(&tcp_connected, false);
+    //printf("Tcp_client_temp_closed!\n");
+}
+
 void close_tcp_client() {
     if (sock_fd >= 0) {
         close(sock_fd);
@@ -144,16 +154,23 @@ void close_tcp_client() {
 // TCP连接监控线程函数
 void* tcp_monitor_thread(void* arg) {
     (void)arg; // 避免未使用参数警告
+    static atomic_bool is_reconnecting = ATOMIC_VAR_INIT(false); // 1. 添加一个静态原子标志
+
     printf("tcp_monitor_thread start!\n");
     while (1) {
         // 检查连接状态
         if (!atomic_load(&tcp_connected)) {
-            printf("检测到TCP连接断开，尝试重连...\n");
-            tcp_reconnect();
+            // 2. 检查是否已经在进行重连
+            if (!atomic_exchange(&is_reconnecting, true)) {
+                //printf("检测到TCP连接断开，开始重连...\n");
+                tcp_reconnect();
+                // 3. 重连结束后（无论成功失败），重置标志
+                atomic_store(&is_reconnecting, false);
+            }
         }
         
         // 每秒检查一次连接状态
-        sleep(5);
+        sleep(10); // 建议缩短检查间隔，以便更快响应
     }
     
     return NULL;

@@ -15,7 +15,7 @@
 #define BUFFER_SIZE 1024
 
 // TCP重连相关常量
-#define MAX_RECONNECT_ATTEMPTS 10  // 最大重连尝试次数
+#define MAX_RECONNECT_ATTEMPTS 8640  // 最大重连尝试次数
 #define RECONNECT_INTERVAL 10      // 重连间隔（秒）
 
 typedef struct {
@@ -29,6 +29,8 @@ typedef struct {
 void set_socket_nonblocking(int sock_fd);
 int tcp_client_init(char *addr, short port);
 void close_tcp_client();
+void close_tcp_client_temp();
+
 
 // TCP断线重连相关函数
 int tcp_reconnect(void);

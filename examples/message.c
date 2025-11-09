@@ -29,7 +29,7 @@
 #define PACKET_SIZE 64       // 总数据包长度
 #define HEADER_SIZE 8         // 帧头长度
 #define COMMAND_POS 8        // 指令位置（第9个字节）
-#define RECONNECT_DELAY 5    // 重连延迟时间（秒）
+#define RECONNECT_DELAY 10    // 重连延迟时间（秒）
 
 typedef struct {
     unsigned int is_open;    // 是否打开
@@ -91,9 +91,9 @@ void* message(void* arg) {
     
             if (recv_len <= 0) {
                 if (recv_len == 0) {
-                    fprintf(stderr, "Connection closed by peer\n");
-                    // 服务端关闭连接，调用close_tcp_client()函数设置tcp_connected为false，触发重连
-                    close_tcp_client();
+                    fprintf(stderr, "服务端关闭网络连接！\n");
+                    // 服务端关s闭连接，调用close_tcp_client()函数设置tcp_connected为false，触发重连
+                    close_tcp_client_temp();
                 } else {
                     perror("recv");
                 }
