@@ -38,7 +38,7 @@ KBUILD_DIR = /home/lzg/petalinux_worstation/2018/make_myself/build/tmp/work/plnx
 # driver's kernel object, the example executables, and the AXI DMA shared
 # library file are placed. If unspecified, the files are stored in `outputs` in
 # the top level of the repository. This path can either be relative or absolute.
-OUTPUT_DIR = outputs
+OUTPUT_DIR = build
 
 # This specifies to fixup the path that the file `xilinx_dma.h` is located at in
 # the kernel that you're compiling against. The location of this header file was

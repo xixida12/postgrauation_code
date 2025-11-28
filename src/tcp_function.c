@@ -94,7 +94,7 @@ int tcp_client_init(char *addr, short port) {
     getsockopt(sock_fd, SOL_SOCKET, SO_SNDBUF, &sndbuf_size, &optlen);
     printf("Final发送缓冲区大小: %d 字节\n", sndbuf_size);
 
-    printf("123Connected to server (IP: %s, Port: %d).\n", addr, port);
+    printf("Connected to server (IP: %s, Port: %d).\n", addr, port);
     atomic_store(&tcp_connected, true);
     return 0;
 }
@@ -118,7 +118,7 @@ int tcp_reconnect(void) {
         // 尝试重新连接
         if (tcp_client_init(server_ip, server_port) == 0) {
             printf("成功重新连接到服务器\n");
-            send(sock_fd, "RECONNECT", strlen("RECONNECT"), 0); // 发送重连通知
+            //send(sock_fd, "RECONNECT", strlen("RECONNECT"), 0); // 发送重连通知
             return 0;  // 连接成功
         }
         

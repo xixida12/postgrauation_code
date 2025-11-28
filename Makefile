@@ -24,7 +24,7 @@ CC = $(CROSS_COMPILE)gcc
 GLOBAL_CFLAGS = -Wall -Wextra -std=gnu99 -g -O0 -lpthread
 
 # The location where the compiled executables and driver will be stored
-OUTPUT_DIR ?= outputs
+OUTPUT_DIR ?= build
 
 # The location where the generated documentation files are stored
 DOC_DIR = docs
@@ -37,16 +37,16 @@ DOC_DIR = docs
 .PHONY: all docs clean cross_compiler_check help
 
 # Compile the driver, library, and examples in release mode as the default
-all: driver library examples
+all: driver lib src
 
 # Generate the doxygen documentation for library
-docs: library_docs
+docs: lib_docs
 
 # Include the specific targets for the examples, library, and driver (the
 # includes must go here, so the default target is 'all')
-include library/library.mk
+include lib/lib.mk
 include driver/driver.mk
-include examples/examples.mk
+include src/src.mk
 #include test/test.mk
 
 # Make the specified output directory, if it doesn't exist
@@ -54,7 +54,7 @@ $(OUTPUT_DIR):
 	@mkdir -p $(OUTPUT_DIR)
 
 # Clean up all temporary files
-clean: driver_clean examples_clean library_clean
+clean: driver_clean src_clean lib_clean
 	rm -rf $(OUTPUT_DIR)
 
 # Check that the specified cross-compiler exists

@@ -150,7 +150,7 @@ void* message(void* arg) {
 
                     param_reload.samping_mode = (unsigned int)recv_buf[11];
                     //set_samping_mode(param_reload.samping_mode);
-                    if(param_reload.samping_mode == 0x00){ //连续模式，设置采样频率
+                    if(param_reload.samping_mode == 0x01){ //连续模式，设置采样频率
                         param_reload.T_sampling = ((unsigned int)recv_buf[19]) | 
                                                 ((unsigned int)recv_buf[18] << 8) | 
                                                 ((unsigned int)recv_buf[17] << 16) | 
@@ -159,7 +159,7 @@ void* message(void* arg) {
                         set_samping_mode(0x00);
                         printf("连续模式\n");
                         printf("Operation: Sampling Time %d\n", param_reload.T_sampling);
-                    }else if(param_reload.samping_mode == 0x01){ //外触发模式，设置触发点数
+                    }else if(param_reload.samping_mode == 0x00){ //外触发模式，设置触发点数
                         param_reload.trigger_cnt = ((unsigned int)recv_buf[15]) | 
                                                 ((unsigned int)recv_buf[14] << 8) | 
                                                 ((unsigned int)recv_buf[13] << 16) | 

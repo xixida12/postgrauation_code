@@ -19,7 +19,7 @@ LIBAXIDMA_CFLAGS = $(GLOBAL_CFLAGS) -fPIC -shared \
 				   -Wno-missing-field-initializers
 
 # The files that makeup the AXI DMA library
-LIBAXIDMA_DIR = library
+LIBAXIDMA_DIR = lib
 LIBAXIDMA_FILES = libaxidma.c
 LIBAXIDMA = $(addprefix $(LIBAXIDMA_DIR)/,$(LIBAXIDMA_FILES))
 
@@ -42,10 +42,10 @@ LIBAXIDMA_DOC = $(DOC_DIR)/html/index.html
 # Targets
 ################################################################################
 
-.PHONY: library library library_docs library_clean
+.PHONY: lib lib_docs lib_clean
 
 # User-facing targets for compiling the library
-library: $(LIBAXIDMA_OUTPUT_LIBRARY)
+lib: $(LIBAXIDMA_OUTPUT_LIBRARY)
 
 # Compile the library into a shared library file
 $(LIBAXIDMA_LIBRARY): $(LIBAXIDMA) $(LIBAXIDMA_INC) | cross_compiler_check

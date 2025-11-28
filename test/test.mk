@@ -8,7 +8,7 @@ ifndef TEST_MAKEFILE_
 TEST_MAKEFILE_=included
 
 # Get the definitions for the AXI DMA library
-include library/library.mk
+include lib/lib.mk
 
 ################################################################################
 # Configuration

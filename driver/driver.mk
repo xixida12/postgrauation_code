@@ -14,7 +14,7 @@ DRIVER_MAKEFILE_=included
 -include config.mk
 
 # Get the libaxidma include paths
-include library/library.mk
+include lib/lib.mk
 
 ################################################################################
 # Configuration
